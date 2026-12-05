@@ -190,6 +190,10 @@ paper-agent-benchmark/
 │           └── bundle/                         AgentBundle 清单与发布资源映射
 ├── workers/
 │   └── rsi/                                    ARSI 对接、迭代与候选包管理
+├── wiki/
+│   ├── sources.json                            本机知识库来源和固定 Git 修订
+│   ├── bootstrap.mjs                           检出并核验本机语料
+│   └── transferattack-wiki/wiki/                本机 OKF 语料根
 ├── contracts/
 │   ├── platform-api/                           客户端使用的云端 OpenAPI
 │   ├── local-client-api/                       UI 和本机 Host 的契约
@@ -206,6 +210,7 @@ paper-agent-benchmark/
 - **论文 Agent Maven 依赖。** `paper-agent-app` 组装 `paper-agent-core` 和 `paper-agent-infrastructure`，基础设施模块依赖核心接口。核心定义能力、发布、评测运行和授权端口，基础设施实现隔离 DSH 启动和评测证据访问。平台与 Agent 通过 `contracts/agent-api/` 对齐 HTTP，独立构建、启动和发布。
 - **Spring Boot 组装。** 应用启动模块显式导入对应的 Web、业务和基础设施配置，由各模块配置声明控制器和 Bean 的注册范围。平台 API、论文 Agent 和评测执行器使用各自的启动类、配置文件及可执行包。
 - **离线执行。** `benchmark-worker` 随平台 Maven 工程构建为独立启动的应用，通过平台内部接口领取评测清单和回写结果，通过 Agent 内部接口受理、查询及取消用例执行。ARSI 适配部署在独立进程中。平台、论文 Agent、评测执行器各有自己的应用配置。
+- **知识库目录。** `wiki/sources.json` 记录首个语料的来源、固定修订和本机位置。开发检出的 OKF 根为 `wiki/transferattack-wiki/wiki/`。评测执行器使用平台发布的对应只读快照，WikiSkill Memory 保存在实验目录。[本机知识库](../../../wiki/README.md)
 - Compose 允许先启动平台及其存储，再启动 Agent 适配器和运行环境。平台 MySQL 脚本集中在 `db/schema/`。本机 SQLite、工作空间和会话由客户端管理，云端评测卷及授权同步对象由服务部署管理。
 - 契约测试以论文 Agent 验证能力协商、提交幂等、进度、取消、引用和产物。未来 Agent 可在 `services/agents/<agent-key>/` 自建 Maven 工程，并复用同一份 HTTP 契约。
 

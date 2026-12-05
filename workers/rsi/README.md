@@ -8,6 +8,7 @@ ARSI 上游的 DSH WikiSkill、Harness² 和 GEPA 示例通过 `application.agen
 | `services/agents/paper-agent/paper-agent-app/` | 独立 Spring Cloud 论文 Agent 进程，开发端口 `8081`。两个 Java 进程均包含 Nacos Discovery 依赖。 |
 | `services/agents/paper-agent/` | 论文 Agent 的 `AGENTS.md`、`.dsh/skills/` 和 AgentBundle 模板。 |
 | `clients/dsh-plugin/` | DSH Cordis 开发预览，用于验证侧栏和主面板插槽。 |
+| `wiki/transferattack-wiki/wiki/` | 本机 TransferAttack Wiki 语料根，版本由项目的 Wiki 来源清单固定。 |
 | `workers/rsi/` | ARSI 固定版本、WikiSkill Recipe、Skill 修改范围和论文 Benchmark Evaluator 注册入口。 |
 
 ## 启动 Java 服务
@@ -50,6 +51,8 @@ node workers/rsi/validate.mjs
 ```
 
 验证入口在 `.work/` 中准备论文 Bundle，调用 AgentBundle SDK 验证清单并计算摘要，再用 ARSI Runtime 注册项目 Evaluator 和加载 WikiSkill Recipe。成功时输出 Recipe、Bundle 摘要和生成目录。校验使用三个占位用例 ID，无需模型凭据。
+
+本机论文语料可用 `node wiki/bootstrap.mjs` 准备。接入真实评测时，Benchmark 按冻结的语料修订提供已获准材料，WikiSkill 的 Memory 在实验目录保存训练经验。候选改动仍由 `target.yaml` 限定到 Bundle 的 Skill 目录。[本机知识库](../../wiki/README.md)
 
 后续集成由 Benchmark 执行器用冻结的论文用例评估候选，再将逐例结果与证据映射为 ARSI `Measurement`。Evaluator 在桥接尚未接通时会拒绝执行。DSH 模型调用、Nacos 联调及真实候选评测按首期任务验收。[设计与任务](../../openspec/changes/paper-agent-benchmark-platform/tasks.md)
 

@@ -14,7 +14,7 @@ Paper Agent Benchmark 是一个面向论文研究的 Agent 服务、评测与进
 - **处理资料与生成文档。** 可以导入研究材料，选择知识库中的论文，提交生成阅读卡、文献对照表、论文提纲或章节草稿的任务。任务状态可查询，完成后可在本机打开或另存产物。
 - **评价回答。** 用户可以在本机点赞或点踩。同步的评价关联回答、Agent 版本和知识库修订，用户可另行确认共享原因和证据。
 
-首个知识库是持续维护的 TransferAttack Wiki。每次会话或独立任务选择一个知识库并固定修订。知识库增加论文或调整章节后，历史引用仍指向原来的材料。[TransferAttack Wiki](https://github.com/vjp2964ztn-cyber/transferattack-wiki)
+首个知识库是持续维护的 TransferAttack Wiki。开发时从 `wiki/transferattack-wiki/wiki/index.md` 进入本机语料。每次会话或独立任务选择一个知识库并固定修订。知识库增加论文或调整章节后，历史引用仍指向原来的材料。[本机知识库与准备命令](wiki/README.md)
 
 ## Benchmark 维护台
 

@@ -128,6 +128,7 @@ DSH React 插件通过已认证的本机 Host 桥接访问工作空间、任务�
 
 ### 语料修订与检索
 
+- **开发语料。** 从项目根目录运行 `node wiki/bootstrap.mjs`，按 `wiki/sources.json` 检出 TransferAttack Wiki。上游仓库的 `wiki/` 是 OKF 语料根，本机入口为 `wiki/transferattack-wiki/wiki/index.md`。平台按语料来源及 Git 提交生成坐标一致的只读快照，供客户端和评测执行器读取。[本机知识库](../../../wiki/README.md)
 - **来源与绑定。** 首期从 OKF/Git 导入适配器开始。同格式的新知识库通过配置登记，其他格式通过增加导入适配器接入。适配器交付稳定文档标识、版本与引用定位。Agent 可绑定多个允许访问的知识库。单次会话和独立任务固定一个绑定库及其修订，已开立会话沿用原修订。停用绑定时拒绝该库的新会话及任务，已保存历史仍可查询。
 - **导入和检索。** 维护台指定允许来源和 Git SHA，从 `wiki/` 的 OKF 索引解析论文、速览、章节及可用图表位置，校验相对路径、内容摘要和可归档权限。先在暂存区生成快照与索引，校验成功后事务切换生效版本。已授权客户端下载并校验冻结快照后建立本机只读检索缓存，已缓存修订缺失时提示下载。首期用论文标识、标题、主题与章名检索，再按 `digest.md` 和相关章节取证。源内容使用版本化对象引用，MySQL 保存结构化索引。基线先验证这种检索覆盖代表性问题，再根据语料规模和命中情况评估全文或向量索引。引用保存仓库、提交、文件路径及可用的章节、页码或图表定位。[知识库结构](https://github.com/vjp2964ztn-cyber/transferattack-wiki/blob/706a2d470bbd97b020012b603d1b82994de0d2ca/ARCHITECTURE.md)
 
@@ -157,6 +158,8 @@ DSH React 插件通过已认证的本机 Host 桥接访问工作空间、任务�
 ### ARSI RSI 实现与项目映射
 
 以下实现核对基于本地 ARSI 提交 `25905ecc6af6`。
+
+首期选用 TransferAttack Wiki 的固定 OKF 修订作为论文证据源。Benchmark 评测清单记录语料修订，WikiSkill Memory 从获准的训练证据提炼经验，保存在实验目录。Target 的写入范围限定在 Bundle 的候选 Skill。[语料与实验目录](../../../wiki/README.md#与-arsi-wikiskill-的关系)
 
 #### ARSI 如何改变被测 Agent
 
