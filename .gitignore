@@ -1,0 +1,16 @@
+# Local credentials and environment
+/.aws/
+/.codex/auth.json
+.env
+.env.*
+!.env.example
+
+# Local tool state
+/.specify/extensions/.cache/
+__pycache__/
+
+# Local logs and temporary files
+.DS_Store
+*.log
+*.tmp
+*.swp

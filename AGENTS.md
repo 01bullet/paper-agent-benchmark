@@ -1,0 +1,6 @@
+# paper-agent 仓库约定
+
+- 处理 Git、确认范围、代码评审或验收时，先查项目的 [软件工程规范](.agents/skills/software-standards/SKILL.md)。按用户已经授权的范围推进。
+- 大需求用 OpenSpec 定义和拆分。每个小需求在对应目录用 Spec Kit 推进。需求调整、验收和归并按 [开发工作流](.agents/skills/software-standards/references/workflow.md) 执行。范围明确的小改动可直接处理。
+- 沿用当前工作区和分支。`main`、`dev` 和个人 `feature` 由用户管理，小需求用规格目录区分。提交、分支操作和远端合并遵循 [Git 规范](.agents/skills/software-standards/references/git.md)。
+- 在正常使用入口验证改动，记录实际执行的检查、结果和待验证项。需要核对构建、兼容性或安全与隐私时，查阅 [工程规范](.agents/skills/software-standards/references/engineering.md)。
