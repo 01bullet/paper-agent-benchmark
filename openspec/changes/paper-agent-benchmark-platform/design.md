@@ -117,7 +117,7 @@ Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限�
 - **上传与使用。** 平台接收本工作空间的文件上传，检查类型、长度和内容，将通过校验的文件登记为可用，返回文件 ID。提交文件处理任务时通过 ID 选择输入，平台从当前工作空间解析这些 ID，再为 Agent 下发任务级授权。失败的暂存对象按既有清理流程回收。
 - **论文写作。** 用户选择目标章节、写作要求、允许使用的论文来源或已上传材料。Agent 在隔离工作目录生成可下载的 Markdown 论文提纲或章节草稿，保留来源引用并标记证据不足的主张。工作空间展示任务进度及产物。
 - 在线每次问答或执行启动非特权容器运行 DSH。仅挂载当前会话受保护的 `DSH_HOME`、授权输入和当前任务工作目录。根文件系统只读，限制 CPU、内存、进程数、工作目录与时限。平台、运行器管理面及存储管理凭据均在执行容器之外，运行器控制面与适配服务通过内部接口协作。离线评测和候选实验有独立网络与数据卷。
-- 采用项目控制的 DSH SDK profile，允许论文检索、读取本次输入和生成批准的文档产物。通过 profile 明确挂载自用 Skills 与工具，并禁用通用 shell、安装插件、任意 Web 访问以及非必需的可选子系统。SDK 调用使用普通 prompt 路径，用户文字不会被适配器转为运行时命令。模型请求只经批准的端点，使用受限凭据。
+- 采用项目控制的 DSH SDK profile，允许论文检索、读取本次输入和生成批准的文档产物。SDK 显式传入随版本发布的 `.dsh/cordis.patch.yml`，DSH 按配置加载论文专用 Skills 和服务级 `AGENTS.md`。该 profile 禁用通用 shell、插件安装、任意 Web 访问以及非必需的可选子系统。SDK 调用使用普通 prompt 路径，用户文字不会被适配器转为运行时命令。模型请求只经批准的端点，使用受限凭据。[论文 Agent 的 DSH 配置与指令](architecture.md#论文-agent-的-dsh-配置与指令)
 - DSH 官方把开发者预览的 sandbox 定位为辅助控制，隔离靠容器、进程、文件授权和网络限制落实。基线 profile 默认包含会话日志上传组件。项目 profile 移除 `session-log-deepseek` 并关闭不需要的遥测，在接入测试中核对出站请求体和日志。用户只看到已获授权的输出和引用。[DSH 安全说明](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/SAFETY.md) · [SDK profile](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/bundle/sdk-app/README.md) · [会话日志上传](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/session/session-log-deepseek/README.md)
 
 ### 网页和服务接口

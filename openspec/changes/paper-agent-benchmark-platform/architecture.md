@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 - **Web 与 Benchmark 平台**负责登录、权限、工作空间、Agent 目录、知识库导入与引用、评测控制和报告。平台通过 MySQL 保存各实体的归属与版本，通过 Redis 推送短期事件，通过对象存储保存文件和运行证据。
-- **论文 Agent 是独立的 Spring Boot 微服务。** 平台通过 Nacos 找到已授权的实例，核对 Agent 标识、接口版本、能力和实际发布版本。论文 Agent 的 Maven 工程负责 HTTP 接入和运行编排。DSH 执行器在 `runtime/dsh/`，profile 和 Skill 在 `bundle/`。版本化 HTTP 契约、`agentKey` 和服务发现参数为未来接入其他 Agent 提供扩展位置。
+- **论文 Agent 是独立的 Spring Boot 微服务。** 平台通过 Nacos 找到已授权的实例，核对 Agent 标识、接口版本、能力和实际发布版本。论文 Agent 的 Maven 工程负责 HTTP 接入和运行编排。DSH 执行器在 `runtime/dsh/`，论文 Agent 的指令和 Skills 由该服务的 `AGENTS.md` 和 `.dsh/` 维护，随发布包一起交付。版本化 HTTP 契约、`agentKey` 和服务发现参数为未来接入其他 Agent 提供扩展位置。
 - **离线工作进程**通过内部任务契约获取冻结的运行清单。Benchmark 执行器按发布版本准备隔离的被测实例，运行用例并提交结果。RSI 执行器提交候选评测，读取获准使用的结果。二者共享评测契约和平台记录。
 
 ## Agent 挂载、知识库与停用
@@ -115,6 +115,14 @@ paper-agent-benchmark/
 │   │       └── src/main/resources/application.yml
 │   └── agents/
 │       └── paper-agent/
+│           ├── AGENTS.md                      论文 Agent 的通用指令
+│           ├── .dsh/
+│           │   ├── cordis.patch.yml           论文 Agent 的 DSH 配置补丁
+│           │   └── skills/
+│           │       ├── paper-reading/SKILL.md
+│           │       ├── citation-check/SKILL.md
+│           │       ├── literature-comparison/SKILL.md
+│           │       └── paper-drafting/SKILL.md
 │           ├── pom.xml                         论文 Agent 聚合与依赖管理
 │           ├── mvnw
 │           ├── .mvn/wrapper/
@@ -141,7 +149,7 @@ paper-agent-benchmark/
 │           │       ├── platform/               任务授权、回调和文件访问
 │           │       └── bundle/                 DSH 发布资源加载
 │           ├── runtime/dsh/                    Python SDK 执行器与运行镜像
-│           └── bundle/                         DSH profile、论文提示词与 Skills
+│           └── bundle/                         AgentBundle 清单与发布资源映射
 ├── workers/
 │   └── rsi/                                    ARSI 对接、迭代与候选包管理
 ├── contracts/
@@ -169,3 +177,10 @@ paper-agent-benchmark/
 (cd services/benchmark-platform && ./mvnw -pl benchmark-worker -am verify)
 (cd services/agents/paper-agent && ./mvnw -pl paper-agent-app -am verify)
 ```
+
+## 论文 Agent 的 DSH 配置与指令
+
+- **`AGENTS.md`** 告诉论文 Agent 怎样查证引用、处理证据不足，以及如何组织阅读卡、对照表和草稿。DSH 的默认指令文件名用复数 `AGENTS.md`。仓库根目录同名文件用于团队开发，论文 Agent 发布包携带的是服务目录中的这一份。[DSH 指令加载](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/context/agent-instructions/README.md)
+- **`.dsh/skills/<name>/SKILL.md`** 存放论文专用流程，每项 Skill 包含名称、用途和执行说明。DSH 默认以最近的 `.git` 为项目根发现 `.dsh/skills/`，论文微服务只是 monorepo 的子目录。容器启动用 SDK 显式传入已发布的 `.dsh/cordis.patch.yml`，文件系统 Skill provider 设为 `includeDefaultRoots: false`，只从 `customSkillDirs` 指向的已发布论文 Skill 根加载。[DSH Skill 发现规则](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/skill/skill-filesystem/README.md) · [SDK 加载配置补丁](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/python/sdk/README.md#customize-plugins)
+- **发布资源与运行数据。** 运行器把发布包中的服务级 `AGENTS.md` 以只读方式提供给会话专属的 `$DSH_HOME/AGENTS.md`。指令加载器使用独立的 `DSH_AGENTS_HOME`，并将 `instructionFileCandidates` 和 `localInstructionFileCandidates` 设为空列表，避免任务工作目录提供额外指令。线上执行与离线评测从各自选定的发布快照读取同一布局的指令、Skill 和配置。每个会话使用部署环境分配的 `DSH_HOME` 保存运行状态。
+- **RSI 候选。** `bundle/` 的发布映射把论文 Skill 纳入 AgentBundle，RSI 按 Target 修改离线候选快照中获准的 Skill。发布时核对实际载入的指令和 Skill 与评测快照一致。
