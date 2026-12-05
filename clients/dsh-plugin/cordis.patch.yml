@@ -1,0 +1,3 @@
+- insert:
+    - id: paper-benchmark-preview
+      name: '@paper-agent/dsh-benchmark-preview'

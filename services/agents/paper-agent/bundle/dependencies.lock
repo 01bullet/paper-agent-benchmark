@@ -1,0 +1,5 @@
+bundle: paper-agent
+plugins:
+  - name: '@paper-agent/dsh-paper-instructions'
+    version: 0.1.0
+    source: ./plugins/paper-instructions

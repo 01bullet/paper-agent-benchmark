@@ -1,0 +1,20 @@
+schemaVersion: rsi.target/v1
+id: target.paper-agent-skills
+entries:
+  - path: plugins/paper-instructions/skills
+    kind: directory
+    description: 论文阅读和引用核对的 Markdown Skill
+    include: ['*/SKILL.md']
+    changes: [create, modify, delete]
+    content: { encoding: utf-8, minBytes: 1, maxBytes: 65536 }
+protected:
+  - bundle.yaml
+  - agent.yaml
+  - dependencies.lock
+  - '**/AGENTS.md'
+  - '**/package.json'
+  - '**/index.js'
+  - '**/cordis.patch.yml'
+constraints:
+  maxChangedFiles: 4
+  maxChangedBytes: 65536

@@ -1,0 +1,19 @@
+server:
+  address: "${SERVER_ADDRESS:127.0.0.1}"
+  port: "${SERVER_PORT:8080}"
+
+spring:
+  application:
+    name: benchmark-platform
+  cloud:
+    nacos:
+      discovery:
+        enabled: "${NACOS_DISCOVERY_ENABLED:false}"
+        register-enabled: false
+        server-addr: "${NACOS_SERVER_ADDR:127.0.0.1:8848}"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

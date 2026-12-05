@@ -1,0 +1,21 @@
+schemaVersion: rsi.recipe/v1
+id: paper-agent-wikiskill
+application:
+  plugin: application.agentbundle
+  config:
+    target: { schema: ./target.yaml }
+    baseline: { directory: ./paper-agent-bundle }
+policy:
+  id: policy.wikiskill
+  config:
+    maxRounds: 2
+    dataset:
+      trainTaskIds: [paper-fixture/citation-train]
+      validationTaskIds: [paper-fixture/citation-validation]
+      testTaskIds: [paper-fixture/citation-test]
+bindings:
+  evaluator:
+    plugin: evaluator.paper-benchmark
+    config: {}
+budget:
+  elapsedWallMs: 1800000

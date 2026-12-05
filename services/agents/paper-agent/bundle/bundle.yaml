@@ -1,0 +1,10 @@
+schemaVersion: 1
+name: paper-agent
+kind: dsh-agent-bundle
+harness:
+  name: dsh
+  version: '0.2.2-rc.5'
+plugins:
+  - path: plugins/paper-instructions
+entry: agent.yaml
+lockfile: dependencies.lock

@@ -1,0 +1,60 @@
+# 项目骨架与 ARSI 接入
+
+ARSI 上游的 DSH WikiSkill、Harness² 和 GEPA 示例通过 `application.agentbundle` 管理候选。其中 WikiSkill 的原始示例使用 Terminal-Bench，示例 Bundle 的上游版本范围为 DSH `>=0.1.6-alpha.1 <0.2`。本项目将论文指令和引用核对 Skill 生成独立 Bundle，原型目标为 `0.2.2-rc.5`。[上游 WikiSkill 示例](https://github.com/ARSI-LAB/ARSI/tree/25905ecc6af69b17549a7cf0f6956fc380d621fd/examples/harness/dsh-wikiskill)
+
+| 路径 | 当前入口 |
+| --- | --- |
+| `services/benchmark-platform/platform-app/` | 独立 Spring Boot 平台，开发端口 `8080`。 |
+| `services/agents/paper-agent/paper-agent-app/` | 独立 Spring Cloud 论文 Agent 进程，开发端口 `8081`。两个 Java 进程均包含 Nacos Discovery 依赖。 |
+| `services/agents/paper-agent/` | 论文 Agent 的 `AGENTS.md`、`.dsh/skills/` 和 AgentBundle 模板。 |
+| `clients/dsh-plugin/` | DSH Cordis 开发预览，用于验证侧栏和主面板插槽。 |
+| `workers/rsi/` | ARSI 固定版本、WikiSkill Recipe、Skill 修改范围和论文 Benchmark Evaluator 注册入口。 |
+
+## 启动 Java 服务
+
+使用 JDK 21 和 Maven 3.9，从仓库根目录分别构建。
+
+```bash
+mvn -f services/benchmark-platform/pom.xml verify
+mvn -f services/agents/paper-agent/pom.xml verify
+```
+
+用两个终端分别启动服务。
+
+```bash
+java -jar services/benchmark-platform/platform-app/target/platform-app-0.1.0-SNAPSHOT.jar
+java -jar services/agents/paper-agent/paper-agent-app/target/paper-agent-app-0.1.0-SNAPSHOT.jar
+```
+
+服务默认监听本机回环，分别用 `curl -fsS http://127.0.0.1:8080/actuator/health` 和 `curl -fsS http://127.0.0.1:8081/actuator/health` 检查。Nacos 联调时设置 `NACOS_DISCOVERY_ENABLED=true` 与 `NACOS_SERVER_ADDR`，并按目标环境配置鉴权和可达的服务地址。
+
+## 加载 DSH 原型插件
+
+在仓库根目录，用 DSH `0.2.2-rc.5` 和 pnpm 在独立的临时 DSH home 验证挂载。预览只显示本机演示文字。管理员入口、数据和权限校验由正式插件的 Spec Kit 实现交付。
+
+```bash
+export DSH_HOME="$(mktemp -d)"
+dsh plugin --profile web add "link:$(pwd)/clients/dsh-plugin"
+dsh web
+```
+
+## 准备和验证 ARSI
+
+使用 Node 24、pnpm 11.22.0 和 Git。ARSI 源码检出到本项目的忽略目录，版本以 [arsi.version](arsi.version) 为准。
+
+```bash
+bash workers/rsi/bootstrap-arsi.sh
+pnpm --dir workers/rsi/.upstream/arsi-source install --frozen-lockfile
+pnpm --dir workers/rsi/.upstream/arsi-source build
+node workers/rsi/validate.mjs
+```
+
+验证入口在 `.work/` 中准备论文 Bundle，调用 AgentBundle SDK 验证清单并计算摘要，再用 ARSI Runtime 注册项目 Evaluator 和加载 WikiSkill Recipe。成功时输出 Recipe、Bundle 摘要和生成目录。校验使用三个占位用例 ID，无需模型凭据。
+
+后续集成由 Benchmark 执行器用冻结的论文用例评估候选，再将逐例结果与证据映射为 ARSI `Measurement`。Evaluator 在桥接尚未接通时会拒绝执行。DSH 模型调用、Nacos 联调及真实候选评测按首期任务验收。[设计与任务](../../openspec/changes/paper-agent-benchmark-platform/tasks.md)
+
+## 验证记录
+
+- 两个 Java 工程通过 Maven `verify`。启动打包后的 JAR，各自的 `/actuator/health` 返回 `UP`。
+- Linux DSH `0.2.2-rc.5` 在隔离 profile 安装预览包，认证后的 Web 响应包含该插件的启动记录。侧栏点击、页面渲染和 Windows 联调待实机验证。
+- 用与 ARSI 依赖相同的 AgentBundle `0.0.2` 源码校验并试装论文 Bundle。DSH `0.2.2-rc.5` 的隔离试装通过。静态检查核对了 WikiSkill 的 Evaluator 绑定及三组用例互斥。完整 ARSI Runtime 的 Recipe 加载待完成上游依赖安装后复验。

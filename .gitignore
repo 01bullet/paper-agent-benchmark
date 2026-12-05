@@ -7,6 +7,10 @@
 
 # Local tool state
 /.specify/extensions/.cache/
+/workers/rsi/.upstream/
+/workers/rsi/.work/
+node_modules/
+target/
 __pycache__/
 
 # Local logs and temporary files

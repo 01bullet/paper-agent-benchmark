@@ -4,7 +4,7 @@ Paper Agent Benchmark 是一个面向论文研究的 Agent 服务、评测与进
 
 平台计划通过 **RSI（Recursive Self-Improvement，递归自我改进）** 推动论文 Agent 持续进化。用户遇到的真实失败可以转成评测用例，用于离线改进提示词和 Skill，再通过独立测试确认改动是否值得上线。
 
-**项目状态**　首期需求、架构和接口处于设计阶段，桌面插件方案待实机验证。
+**项目状态**　已建立 Spring Boot、DSH 插件预览和 ARSI 接入骨架。客户端和云端评测功能按首期规格实施。[骨架与本地验证](workers/rsi/README.md)
 
 ## 论文研究工作空间
 

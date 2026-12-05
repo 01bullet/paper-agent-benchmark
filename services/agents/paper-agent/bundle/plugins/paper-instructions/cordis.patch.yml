@@ -1,0 +1,3 @@
+- insert:
+    - id: paper-instructions
+      name: '@paper-agent/dsh-paper-instructions'
