@@ -16,6 +16,32 @@ Paper Agent Benchmark 是一个 **给 Agent 出题、找出缺陷、自动提出
 
 这样，训练集提供失败样本，验证集负责每轮选版本，独立测试集负责最终验收。论文 Wiki 提供原文证据，WikiSkill 的 Memory 在实验里保存从训练结果提炼出的经验。
 
+### RSI 的迭代公式
+
+用 $H_t$ 表示第 $t$ 轮的论文 Agent 版本，$E_t^{\mathrm{train}}$ 表示该版本做训练题后产生的授权证据，$M_t$ 是提议时可用的 WikiSkill Memory，$\mathcal{A}$ 是 Target 允许修改的 Prompt 和 Skill 范围。ARSI 的 Proposer（提议器）据此生成候选 $\widehat H_t$。
+
+$$
+\widehat H_t = \operatorname{Propose}\!\left(H_t, E_t^{\mathrm{train}}, M_t \mid \mathcal{A}\right)
+$$
+
+令 $S_{\mathrm{val}}$ 为固定验证集上的通过率。候选与当前版本的评测结果可比，且候选满足回归约束时，记 $G_t=1$。通过率严格提高的候选才会成为下一轮的起点。
+
+$$
+H_{t+1} =
+\begin{cases}
+\widehat H_t & \text{if } G_t=1 \text{ and } S_{\mathrm{val}}(\widehat H_t)>S_{\mathrm{val}}(H_t),\\
+H_t & \text{otherwise}.
+\end{cases}
+$$
+
+迭代结束后，用独立测试集对比最终候选 $H_T$ 和初始基线 $H_0$。评测条件可比时，报告独立测试通过率 $S_{\mathrm{test}}$ 的差值，并附上逐题结果，供管理员决定是否采用候选。
+
+$$
+\Delta_{\mathrm{test}} = S_{\mathrm{test}}(H_T) - S_{\mathrm{test}}(H_0)
+$$
+
+以上是本项目对 ARSI WikiSkill 流程的简化表达。[ARSI WikiSkill 策略](https://github.com/ARSI-LAB/ARSI/blob/25905ecc6af69b17549a7cf0f6956fc380d621fd/src/policies/wikiskill/policy.yaml) · [项目设计](openspec/changes/paper-agent-benchmark-platform/design.md#arsi-rsi-实现与项目映射)
+
 ## 题目怎么判分
 
 首期从能核查的条件做起，例如引用是否指向指定论文和表格、回答是否涵盖参考要点、任务是否交付所需文件。证据有争议或规则难以判定的题进入人工复核。报告保留每题的判定、理由和证据，方便成员回到原文检查。
