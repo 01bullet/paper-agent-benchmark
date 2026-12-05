@@ -2,104 +2,96 @@
 
 ## Context
 
-本项目目前只有工程与规格工作流骨架。论文内容来自独立维护的 OKF 0.2 知识库，其中速览、章节页和原文图表可以关联。DeepSeek Harness（DSH）是独立的 Node.js 运行时，上游目前处于开发者预览。[需求报告](proposal.md) · [架构设计与仓库目录](architecture.md) · [TransferAttack Wiki](https://github.com/vjp2964ztn-cyber/transferattack-wiki) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+本项目处于规格阶段。普通用户任务和文件操作移到用户设备。云端仍用 Java Spring Cloud 服务管理产品数据和离线评测。[需求报告](proposal.md) · [系统架构](architecture.md)
 
 ## Goals / Non-Goals
 
-- 让网页使用、Agent 执行、用例评测和候选生成各有明确的服务、权限与版本边界。
-- Spring Boot Benchmark 平台承载用户、知识库和评测控制能力。论文 Agent 作为独立的 Spring Cloud 微服务注册和部署。离线评测与 RSI 实验使用专用的执行环境。
+**目标**　Windows 安装版与 Linux 本机 DSH Web 复用同一个 React 插件及本机业务契约。Benchmark 作为 DSH 内的主面板，跟随宿主组件、布局和主题。云端平台与论文 Agent 微服务各自发布，评测使用受控语料和证据。
+
+**范围**　首期交付 Windows x64 与 Linux 本机入口，支持已获授权的文件和论文工具。完整本机历史跨设备迁移、通用命令执行及更多 Agent 留给后续独立需求。
 
 ## Decisions
+
+### DSH 插件与桌面载体调研
+
+**官方桌面实现。** 上游仓库含 `apps/desktop` Electron 壳、`apps/desktop-host` 和 Windows x64 打包流程。Electron 启动本机 Host，通过 `dsh-app://app` 加载共用的 React Web 界面。调研版 `0.2.3-alpha.4` 的 GitHub Release 列出源码和发布证明。Linux 可直接用 `dsh web`，默认监听 `127.0.0.1:3080`。两端分别通过各自 profile 管理 Cordis bundles。[官方桌面实现](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/apps/desktop/README.md) · [官方打包说明](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/apps/desktop/packaging/README.md) · [官方 Release 附件](https://github.com/deepseek-ai/deepseek-harness/releases/expanded_assets/dsh-v0.2.3-alpha.4)
+
+**社区版 Next 的可复用做法。** 在社区提交 `94054e281e99`，Next 的 Electron main 加载官方 Web 资产，以 Electron Node 模式子进程启动本机 DSH Host，沿用上游 profile 启动逻辑。Host 使用动态回环端口，main 附加本次 Host 认证并转发 HTTP 与 WebSocket。社区包通过 Cordis profile 加入自己的插件，客户端 bundle 将 React 与 DSH 模块标为外部依赖。Windows 由 electron-builder 打包 x64 NSIS 安装程序，打包前锁定运行时与原生依赖，打包后校验资源清单。我们参考进程生命周期、回环认证和最小安装包验证。[社区启动与打包说明](https://github.com/anywhere-labs/dsh-desktop/blob/94054e281e99767111961ed0bd67ce02b94ad5e0/dsh-desktop-next/README.md) · [Host 进程](https://github.com/anywhere-labs/dsh-desktop/blob/94054e281e99767111961ed0bd67ce02b94ad5e0/dsh-desktop-next/src/host-process.ts) · [客户端构建](https://github.com/anywhere-labs/dsh-desktop/blob/94054e281e99767111961ed0bd67ce02b94ad5e0/dsh-desktop-next/vite.client.config.ts) · [打包后检查](https://github.com/anywhere-labs/dsh-desktop/blob/94054e281e99767111961ed0bd67ce02b94ad5e0/dsh-desktop-next/scripts/verify-packaged.ts)
+
+**Windows 原型基线。** 社区 Release `v2.0.24-next` 已发布 `DSH-NEXT-2.0.24-next-x64-Setup.exe` 和 SHA256 清单。该 tag 固定 DSH `0.2.2-rc.5`、React `18.3.1` 和 Electron `44.7.0`。社区源码的调研提交已换到 DSH `0.2.3-alpha.3` 和 React `19.3.1`。首轮可以用社区发布包与同版 Linux DSH 检查插件。在确定项目支持的 Windows 制品之前，分别记录安装包、DSH、React、插件和 SDK 的实际版本。[社区 Release 附件](https://github.com/anywhere-labs/dsh-desktop/releases/expanded_assets/v2.0.24-next) · [发布 tag 依赖](https://github.com/anywhere-labs/dsh-desktop/blob/1224167a8b480cbdd143197051a60bcb9039d7d8/dsh-desktop-next/package.json) · [社区调研提交依赖](https://github.com/anywhere-labs/dsh-desktop/blob/94054e281e99767111961ed0bd67ce02b94ad5e0/dsh-desktop-next/package.json)
+
+| 验证内容 | 本项目做法 |
+| --- | --- |
+| 承载整页 | 论文插件直接向 `sidebar.panellist` 和 `main` 注册 React 组件。浏览器模块声明 `dsh.client.platform: web` 并导出 `./client`。按宿主模块表解析 React、React DOM 和 DSH 共享 UI 组件。DSH `0.2.2-rc.5` 和 `0.2.3-alpha.4` 的源码均有这两个插槽。[rc.5 注册实现](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-plugin-manager/src/client/index.ts) · [alpha.4 注册实现](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/client/ui-plugin-manager/src/client/index.ts) · [共享模块](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/client/web/README.md#the-shared-module-table) |
+| Host 与本机任务 | Host 侧 Cordis 插件负责账户、同步和本机任务控制。工作空间走已认证的 RPC。用受控 DSH SDK profile 运行论文任务，单独配置会话目录和工具权限。[Host 路由与授权](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/host/webserver/README.md) · [DSH SDK 启动](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/docs/architecture.md#application-launch) |
+| Windows 安装与隔离 | 实机验证安装、论文文件选择、受控运行、SQLite 与重启恢复。若启用自带 Electron 壳，沿用经认证的动态回环通道启动兼容的 DSH Web Host，参考社区版的安装包结构。文件和进程权限由本机运行器及操作系统约束。[Windows 沙箱](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/sandbox/sandbox-local/README.md) |
+
+**桌面载体的决定条件。** 先把同一个最小论文插件挂到社区 Windows 安装版和匹配的 Linux 本机 DSH Web。验收 DSH 共享控件与主题、Benchmark 插槽、ECharts、文件桥接及重启恢复。若 Windows 桌面壳或分发方式需要替换，由项目自带 Electron 壳启动通过验证的 DSH Web Host 并继续承载同一个插件。插件接口兼容性在 Windows 和 Linux 的目标 DSH 版本上分别验收。
+
+**现有实测。** Linux 上曾用 npm `0.2.2-rc.5` 和临时 DSH home 启动 `dsh web --host 127.0.0.1 --port 0 --no-open`，认证入口返回 HTTP 200 和页面 HTML。本次以 `0.2.2-rc.5` 的内置 Plugins 页源码核对了整页插件及共享组件的用法。Benchmark 插件装载、主题切换、Spring Boot 端到端调用和 Windows 安装仍待原型联调。
 
 ### 技术选型与构建基线
 
 | 层 | 首期选型 | 用途 |
 | --- | --- | --- |
-| Web | Vue 3、TypeScript、Vite、Vue Router、Pinia、Element Plus、Apache ECharts | Element Plus 提供布局、表单和状态组件，ECharts 绘制 Benchmark 趋势、结果分布与回归差异。用 EventSource 接收任务进度，刷新后从平台 API 恢复页面状态。 |
-| Java | JDK 21、Maven Wrapper 3.9.x、Spring Boot 4.0.x、Spring Cloud 2025.1.x | 平台和 Agent 适配服务单独构建。Spring Boot 管理 Java 依赖版本，Spring Cloud BOM 管理 Cloud 版本，锁定配套补丁版本。 |
-| 平台后端 | Spring MVC、Spring Security、Spring JDBC、Actuator、Micrometer | MVC 支持 REST 与 SSE，JDBC 负责任务租约和版本切换。MySQL 表结构以仓库中的 SQL 文件维护。 |
-| 服务发现与调用 | Spring Cloud Alibaba 2025.1.x、Nacos 3.1.x、LoadBalancer、Spring RestClient、Resilience4j | 通过 `spring-cloud-starter-alibaba-nacos-discovery` 注册和发现 Agent。平台按 Agent 限制并发、调用时长和故障影响范围。 |
-| 平台存储 | MySQL 8.4 LTS、Redis | MySQL 持久化业务、队列、审计和评测。Redis 缓存目录及短期状态，通过 Pub/Sub 唤醒 SSE 推送，事件补读从 MySQL 取。 |
-| 文件与证据 | S3 兼容对象存储、AWS SDK for Java 2.x | 保存持久工作空间文件、允许存档的语料、产物、评测证据和候选包。本地部署采用单节点 SeaweedFS 的 S3 接口，复用现有 S3 兼容服务时验证相同契约。 |
-| Agent 运行 | DeepSeek Harness、官方 Python SDK、Python 3.12、Node.js 24 LTS | Java 适配服务通过受控执行器运行 Python SDK。SDK 通过 stdio JSON-RPC 驱动 DSH。在线问答和离线评测采用同一 Agent 配置与工具清单。 |
-| 离线改进 | ARSI WikiSkill 策略、独立评测与实验执行器 | 先验证 ARSI Evaluator 对接。平台控制实验和展示结果，候选修改、模型调用与评测在独立执行资源上运行。 |
-| 首期部署与测试 | Linux、Docker Compose、JUnit 5、Testcontainers、Vitest、Playwright | Compose 用于本地集成与小团队单机部署。测试覆盖真实数据库、Agent 协议、浏览器链路与运行隔离。 |
+| 客户端 Web 界面 | React、TypeScript、DSH 共享组件与主题、ECharts | 工作空间、问答、写作、同步状态及管理员图表。由 Cordis 插件注册到宿主，界面按锁定版本的 DSH Loader 契约打包。 |
+| 客户端宿主 | Windows DSH 桌面宿主，Linux 本机 `dsh web`，Windows 独立 Electron 备选 | 使用本机 Web UI。插件分为浏览器侧 UI 入口和 Node Host 侧服务，由版本化本机接口连接。 |
+| 本机运行 | Node.js、DSH TypeScript SDK、SQLite、文件工作目录 | 本机控制器以 stdio JSON-RPC 驱动锁定的 DSH 子进程。SQLite 持久化业务任务、工作空间索引及待同步记录。在实际 Electron Node 和 Linux Node 中验证驱动，优先核对内置 `node:sqlite`。[TypeScript SDK](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/sdk/client/README.md) |
+| Java 云端 | JDK 21、Maven Wrapper 3.9.x、Spring Boot 4.0.x、Spring Cloud 2025.1.x | 平台与论文 Agent 微服务独立 Maven 构建。Spring MVC、Spring Security、Spring JDBC、Actuator、Micrometer 承载 API 和业务。 |
+| 服务发现 | Spring Cloud Alibaba 2025.1.x、Nacos 3.1.x、LoadBalancer、RestClient、Resilience4j | 服务端注册发现、版本检查、超时和故障隔离。 |
+| 云存储 | MySQL 8.4 LTS、Redis、S3 兼容存储 | 持久业务和审计，缓存及通知，版本化语料和获准同步的对象。对象存储用 AWS SDK for Java 2.x，开发环境可用 SeaweedFS。 |
+| 云端评测与进化 | 固定版本的 DSH/Python SDK、ARSI WikiSkill、独立执行器 | 用受限 Linux 容器运行已审核用例，独立分配执行资源。 |
+| 验证与部署 | Docker Compose、JUnit 5、Testcontainers、Vitest、Playwright、Windows 实机 | 验证本地宿主、云端契约、系统级文件边界以及安装升级。 |
 
-Spring Cloud 官方兼容矩阵列出 Cloud 2025.1 支持 Boot 4.0.x。DSH 调研基线提交为 `841f76d3c519`，CLI 清单标识 `0.2.3-alpha.3`。该提交要求 Node 24.22.3 及以上的 24.x，或 26.13.1 及以上。ARSI 调研版要求 Node 24.x，二者可采用满足 DSH 最低版本的 Node 24 镜像，分别使用上游清单声明的 pnpm。选定即将构建的提交、包或镜像摘要及依赖补丁版本，纳入锁文件与构建记录。DSH 仍在开发者预览，接入小需求要用实际锁定组合跑 SDK 和 AgentBundle 兼容性测试。[Spring Cloud 兼容矩阵](https://github.com/spring-cloud/spring-cloud-release/wiki/Supported-Versions) · [Spring Boot 系统要求](https://docs.spring.io/spring-boot/4.0/system-requirements.html) · [DSH 构建清单](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/package.json) · [DSH CLI 版本](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/apps/cli/package.json) · [ARSI 构建清单](https://github.com/ARSI-LAB/ARSI/blob/25905ecc6af69b17549a7cf0f6956fc380d621fd/package.json)
+DSH 本次调研基线是 `da0d9842537f`，对应 npm `alpha` 的 `0.2.3-alpha.4`。npm `latest` 查询为 `0.2.2-rc.5`。调研基线要求 Node `^24.22.3 || >=26.13.1`，仓库清单使用 `pnpm@11.28.5`。实施锁定实际通过验收的 DSH、SDK、插件包、Electron 壳和运行工具及摘要，分别验证安装版和 Linux Web。ARSI 继续以 `25905ecc6af6` 为调研基线，构建时核对其 Node 与依赖约束。[DSH 清单](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/package.json) · [DSH CLI](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/apps/cli/package.json) · [ARSI 清单](https://github.com/ARSI-LAB/ARSI/blob/25905ecc6af69b17549a7cf0f6956fc380d621fd/package.json)
 
-Spring Cloud Alibaba 官方矩阵给出的配套基线是 Alibaba `2025.1.0.0`、Spring Cloud `2025.1.0`、Spring Boot `4.0.0` 和 Nacos `3.1.1`。实施时按兼容矩阵锁定补丁版本，用真实 Nacos 检查注册、发现和重连。[Spring Cloud Alibaba 版本矩阵](https://sca.aliyun.com/en/docs/2025.x/overview/version-explain/)
+Spring Cloud Alibaba 官方矩阵示例为 Alibaba `2025.1.0.0`、Spring Cloud `2025.1.0`、Spring Boot `4.0.0`、Nacos `3.1.1`。实施时锁定配套补丁版本，并用真实 Nacos 验证注册和重连。[Spring Cloud Alibaba 版本矩阵](https://sca.aliyun.com/en/docs/2025.x/overview/version-explain/)
 
 ### Spring Cloud 微服务挂载
 
-- **Spring Boot Benchmark 平台**独立启动和发布，向 Vue 3 提供统一 API。平台负责身份与权限、Agent 目录、会话与工作空间元数据、语料版本、用例、评测报告与反馈。MySQL 8 持久化业务记录，Redis 协调短期状态与并发任务。工作空间文件通过受控接口交付，Agent 使用任务授权访问所需输入和产物接口。
-- **论文 Agent 微服务**独立构建、部署、扩缩容和回退。Java 适配服务使用 Maven 构建，通过 Spring Cloud 注册独立服务标识和健康状态。适配服务调用独立的 DSH 运行时，向平台提供能力描述、问答、异步任务提交与状态查询、产物元数据和实际 Agent 版本。适配层持有 DSH 版本与插件依赖，平台的构建依赖只包含服务契约与通用客户端。
-- **挂载与路由。** 论文 Agent 就绪后通过 Nacos Discovery 注册实例。平台在当前环境的 Nacos namespace 和 group 内查找部署配置中登记的论文 Agent，再用服务契约检查能力和版本。服务标识和调用契约可用于后续 Agent 接入。Nacos 首期负责注册发现，平台启动配置从环境与本地配置文件读取。
-- **生命周期。** 管理员在平台启用通过契约检查的 Agent。停用后阻止新在线提交并取消未领取的任务，已执行中的任务按时限收尾。历史会话及报告由平台保留。原发布包和语料仍可用时，历史运行可按原配置离线复跑。[挂载与停用流程](architecture.md#agent-挂载知识库与停用)
-- **故障边界。** 启动和就绪检查只依赖平台自身的必要组件。Nacos 发现客户端异步初始化并在断开后重连。Agent 调用设定超时、按服务隔离并发与熔断，错误落在受影响的 Agent 和任务。目录、历史记录、用例维护及既有报告从平台自身数据读取。在线 Agent 和离线用例执行使用独立实例和运行资源，避免实验阻塞线上请求。
+- **Benchmark 平台**提供账号、角色、Agent 目录、版本分发入口、语料、用户授权同步、评测与 RSI。MySQL 持久化业务记录，Redis 加速通知，S3 保存获准的文件及证据。
+- **论文 Agent 微服务**独立发布，向 Nacos 注册。通过版本化服务契约提供能力、签名发布清单和云端评测接口。平台读取能力及清单，经 HTTPS 向获准设备签发有时限的本机执行许可。Benchmark 执行器按固定清单调用论文 Agent 微服务，由该服务启动隔离 DSH，评测已发布版本或经登记校验的 RSI 候选。
+- **挂载与隔离。** 平台按部署配置映射 `agentKey` 到 Nacos `serviceId`、namespace 和 group，检查契约和能力。平台启动、登录、已同步历史、用例管理及历史报告无需等待 Agent 就绪。本机历史由客户端读取。Agent 微服务或 Nacos 失联时，发布许可获取和新评测各自显示可用状态。
+- **版本与停用。** 客户端校验发布签名、摘要及兼容范围。新会话选择当前发布，旧会话沿用原发布及语料，继续执行需有有效许可。停用时平台停止发放许可。客户端获知停用或许可过期时拒绝新任务，并取消对应尚未开始的任务，运行中任务按本机时限收尾。回退切换新会话的默认版本，客户端记录实际加载结果。云端评测按冻结清单单独检查依赖和授权。[架构与挂载](architecture.md#agent-挂载知识库与停用)
 
-```mermaid
-flowchart LR
-    Web[Vue 3 网页] --> Platform[Spring Boot Benchmark]
-    Platform --> MySQL[(MySQL 8.4)]
-    Platform --> Redis[(Redis)]
-    Platform --> Object[(S3 对象存储)]
-    Platform -. 服务发现 .-> Nacos[Nacos]
-    Adapter[论文 Agent Spring Cloud 微服务] -. 服务注册 .-> Nacos
-    Platform -->|内部 HTTP| Adapter
-    Adapter -->|执行器 / Python SDK| DSH[隔离 DSH 运行环境]
-    DSH --> Home[(会话专属 DSH 持久卷)]
-    Platform -->|评测与实验任务| Offline[离线 Evaluator / ARSI]
-    Offline -->|候选版本| TestDSH[隔离评测 DSH]
-    Offline --> Object
-```
+### 本机持久化与云端数据库
 
-### DSH 持久化调研与 PostgreSQL 决策
-
-| 调研项 | 上游实现 | 首期处理 |
-| --- | --- | --- |
-| 会话事件 | 已发布 profile 默认挂载 `dsh-session-persistence-jsonl`，基线 profile 将事件写入 `DSH_HOME/sessions`。标准配置可用 Zstandard 压缩。事件日志和恢复格式由 DSH 管理。 | 采用 JSONL，把每个会话的 `DSH_HOME` 存在 Agent 节点持久卷，通过 SDK 读写。同一个 home 任一时刻只有一个执行进程。 |
-| 可选 SQLite 会话库 | `dsh-session-persistence-sqlite` 可替换 JSONL provider，库位于 `<root>/.segments/sessions.sqlite`，首次打开可导入既有 JSONL，每个 Session 仍只有一个写入者。 | 首期保留默认 provider。需要本地分析或测得文件规模成为瓶颈时，先验证 SQLite 切换、历史导入与停机备份。 |
-| 运行时非会话数据 | DSH storage 子系统单独管理 workspace 记录、sidecar 等，所核查版本提供 JSON 和 SQLite。基线 profile 的 JSON 后端位于 `DSH_HOME/storages`。 | 保留所选 profile 需要的本地数据及附件，随会话 home 管理。平台工作空间及访问权限记录仍由 MySQL 管理。 |
-| 恢复边界 | Python SDK 的 `resume_session(saved_session_id)` 使用原 `dsh_home` 和 workspace 恢复历史。SDK 文档明确 shell、浏览器等外部进程无法恢复。 | 正常停机归档后可续接历史。执行中断记为中断或超时。用户可以明确重试允许重放的任务。 |
-
-所核查的 DSH 存储实现未发现内置 PostgreSQL provider。**首期 Agent 侧无需部署 PostgreSQL。** DSH 会话日志已有持久化实现，任务受理、幂等、状态和授权由平台持久化。将来若需要多节点无驻留目录迁移、跨实例共享写入，或出现明确的 Agent 自有事务实体，再评估 PostgreSQL 及会话 provider、迁移和双版本兼容成本。增加 PostgreSQL 本身不会获得 DSH 会话恢复能力。[DSH 基线 profile](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/bundle/base/cordis.patch.yml#L140-L190) · [JSONL provider](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/session/session-persistence-jsonl/README.md) · [SQLite provider](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/session/session-persistence-sqlite/README.md) · [非会话存储](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/storage/README.md) · [SDK 会话恢复](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/python/sdk/README.md#L42-L63)
+- DSH 默认使用 `dsh-session-persistence-jsonl` 将会话事件保存在 `DSH_HOME/sessions`，应用通过锁定的 SDK 和原工作路径恢复。DSH 另有 SQLite 会话 provider，采用它需要单独验证迁移和恢复。首期保留原生 JSONL，本机应用 SQLite 保存工作空间、任务、文件摘要、会话映射和同步队列。文件正文保存在账户专属文件目录。Agent 侧目前没有需要独立部署 PostgreSQL 的事务数据。[默认 profile](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/bundle/base/cordis.patch.yml) · [SQLite 会话 provider](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/session/session-persistence-sqlite/README.md) · [DSH SDK](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/python/sdk/README.md)
+- SQLite 采用事务和单一写入方，启用 WAL 时用 SQLite 备份机制或停写后做一致快照。客户端更新按 schema 版本执行迁移，迁移前备份。DSH 会话目录按原 profile 和路径单独恢复。跨设备访问通过应用层同步已授权数据，云端只持久化业务投影与共享对象。
+- 云端 MySQL 使用原有编号 SQL 交付方式。客户端和服务器分别管理数据库版本。切换 DSH provider 或跨设备迁移完整运行上下文需要另行验证。
 
 ### 数据归属与 MySQL 模型
 
-| 数据 | 规范位置 | 关键字段与约束 |
+| 数据 | 主要存放位置 | 同步与隔离 |
 | --- | --- | --- |
-| 身份、角色与空间 | MySQL `user_account`、`user_role`、`workspace` | 用户由管理员开通，首期角色为 `USER`、`ADMIN`。`workspace.user_id` 唯一。Spring Session JDBC 持久保存网页登录会话，Cookie 使用 HttpOnly、Secure、SameSite，写请求校验 CSRF。 |
-| Agent 注册、版本与路由 | MySQL `agent_registration`、`agent_release`，Nacos 实例发现 | `agent_key` 唯一，登记允许调用的 `service_id`、契约版本、启用状态和可用能力。发布记录保存 AgentBundle 摘要、镜像摘要、DSH 版本和生效时间，按 `agent_key` 查询。`service_id` 不从浏览器传入。 |
-| 知识库及 Agent 绑定 | MySQL `corpus_source`、`agent_corpus_binding` | `corpus_id` 标识知识库，登记导入适配器及生效修订。绑定按 `(agent_key, corpus_id)` 唯一，可为 Agent 选择一个默认库。会话、独立任务与评测运行保存所用库和修订。 |
-| 会话与回答 | MySQL `conversation`、`message`、`message_citation`，DSH home | 平台存用户可见问答、引用、归属、Agent 版本、运行时会话 ID、节点绑定和 DSH 版本。历史按 `(workspace_id, updated_at, id)` 查询，消息按 `(conversation_id, seq)` 唯一。DSH 的完整运行事件由原生 provider 保存。 |
-| 任务、进度与文件 | MySQL `run_job`、`run_event`、`workspace_file`、`artifact`，对象存储 | `run_job` 存请求摘要、状态、执行代次、租约与截止时间。`(workspace_id, operation, idempotency_key)` 唯一，`run_event(job_id, seq)` 唯一。上传文件和任务产物记录归属、对象键、长度、摘要、媒体类型与可用状态。 |
-| 语料、用例及评测 | MySQL `corpus_revision`、`paper_source`、`benchmark_case`、`benchmark_case_version`、`benchmark_suite`、`benchmark_suite_version`、`suite_case`、`benchmark_run`、`case_result`、`benchmark_baseline` | 语料用 `(source_id, git_sha)` 去重，来源固定相对路径和文档锚点。用例和评测集发布后冻结，运行引用准确版本。逐例结果按 `(run_id, case_version_id, trial_no)` 唯一，证据引用对象键及摘要。 |
-| 反馈、RSI 与发布审计 | MySQL `answer_feedback`、`rsi_experiment`、`rsi_round`、`agent_candidate`、`release_audit`，对象存储 | 点赞和点踩关联原回答及版本，`(message_id, user_id)` 唯一，重新评价更新本人的评价。失败反馈经管理员审核后可转为评测用例。实验和版本操作保留轮次、选择理由与审计。 |
+| 账户、角色与设备 | 云端 MySQL `user_account`、`user_role`、`workspace`、`client_device` | 平台给设备会话绑定账户和工作空间。设备凭据由 Host 保管，Windows 用系统凭据存储，Linux 用系统密钥环或当前用户权限独占存储。 |
+| 语料与 Agent 发布 | MySQL `agent_registration`、`agent_release`、`agent_corpus_binding`、`corpus_revision`、`paper_source`；S3 与本地缓存 | 按版本、内容摘要及授权下载，本地缓存快照。签名清单记录运行时和协议兼容条件。 |
+| 用户会话与任务 | 设备 SQLite、DSH home、工作空间文件目录 | 保留消息、引用、任务状态、文件 ID、完整本机产物和原会话映射。用户可同步选定的对话摘要、结果或文件。云端以已授权的同步投影供各设备查阅，原设备继续持有完整历史。 |
+| 同步记录、反馈与已共享文件 | MySQL `workspace_sync_item`、`workspace_sync_event`、`answer_feedback`、对象存储 | 记录用户、设备、资源 ID、版本、摘要及同意范围。反馈可提交明确获准的回答片段或仅提交评价和版本信息。 |
+| Benchmark、RSI 与审计 | MySQL `benchmark_case`、`benchmark_case_version`、`benchmark_suite`、`benchmark_suite_version`、`benchmark_run`、`case_result`、`benchmark_baseline`、`rsi_experiment`、`rsi_round`、`agent_candidate`、`release_audit`，S3 | 用例和评测集发布后冻结。工件保留摘要、读权限、实际运行版本和证据用途。逐例结果按运行、用例版本及试次去重。 |
 
-业务主键使用由服务端生成的 UUID，对外以字符串传输，MySQL 使用 `BINARY(16)`。时间统一 UTC，存 `DATETIME(6)`。可过滤状态、版本及归属使用普通列，变动的评分参数、运行配置和事件载荷使用带版本号的 JSON。保留历史引用所依赖的语料与对象后再做保留期清理。生产写入和迁移使用独立数据库角色。Agent 运行环境只持有针对单个任务、用途和有效期的访问授权。
-
-对象提交先暂存上传，再由平台核对摘要、授权与执行代次，在同一事务中登记产物、提交任务终态及事件。对象可读以 MySQL 已提交的记录为准。事务失败时可按原代次重复确认，未登记暂存对象由清理任务回收。Redis 丢失后从 MySQL 重建目录和任务进度。已发送的 SSE 事件可按持久化事件序号补读。
+本机生成 UUID 并以设备和账户绑定身份，云端使用 UUID 与非机密摘要对齐来源。时间使用 UTC 和数据库事务顺序。同步只处理显式列出的投影和对象。同一 `clientOpId` 同内容重复提交返回原确认，异内容返回冲突。可更新项携带预期版本，版本冲突提示用户重新确认。对象先暂存，核对摘要、归属和大小后在事务中发布元数据，确认丢失可重试，未提交暂存对象按保留期清理。删除或取消共享生成可补读的撤销事件。本机任务状态和进度事件序号以本地 SQLite 为准，云端评测进度由维护台查询。
 
 ### 页面入口和角色权限
 
 | 角色 | 登录后可用的页面 |
 | --- | --- |
-| 普通用户 `USER` | 默认打开 Agent 工作空间。可选择 Agent、查自己的会话、提问、上传材料、处理文件、生成论文提纲或章节草稿、跟踪任务、下载产物及评价回答。 |
+| 普通用户 `USER` | 默认打开 Agent 工作空间。可选择 Agent、查自己的会话、提问、导入材料、处理文件、生成论文提纲或章节草稿、跟踪任务、保存产物及评价回答。 |
 | 管理员 `ADMIN` | 可使用自己的 Agent 工作空间，并在导航中看到 Benchmark 维护台。可管理语料与评测集、运行和对照评测、审核反馈、启动 RSI 和管理 Agent 生效版本。 |
 
-Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限。Spring Security 在每个 `/api/v1/admin/**` 入口核验管理员角色。工作空间、上传文件、任务、事件和下载仍单独核验资源归属，管理员的反馈查看权限按已授权材料计算。下文「维护者」指由管理员承担的业务职责。
+React 插件经本机 Host 的账号桥接读取 `GET /api/v1/me`。根据当前角色挂载 Benchmark 侧栏和主面板，在直接进入面板时也检查权限。Spring Security 在每个 `/api/v1/admin/**` 入口核验管理员角色。工作空间、文件、任务、事件和下载单独核验资源归属，管理员只读取用户已共享的反馈证据。
 
 ### 前端组件设计
 
-| 页面或区域 | Element Plus 组件 | 业务交互 |
+| 页面或区域 | 采用的 DSH 组件与样式 | 业务交互 |
 | --- | --- | --- |
-| 应用外壳与登录 | `ElContainer`、`ElMenu`、`ElForm`、`ElInput` | 登录后按角色渲染导航。管理员从侧栏进入 Benchmark，普通用户直接进入论文 Agent 工作空间。 |
-| 论文问答 | `ElInput`、`ElButton`、`ElDrawer` | 复用项目自己的消息、论文引用和评价组件。点击引用侧栏展示证据位置，按钮展示本人当前评价。 |
-| 工作空间和任务 | `ElUpload`、`ElTable`、`ElProgress`、`ElTag` | 上传后选择资料，提交阅读或写作任务。任务列表展示排队、执行、完成、失败和下载入口。 |
-| Benchmark 维护台 | `ElTabs`、`ElSelect`、`ElTable`、`ElPagination`、`ElDialog` | 按论文 Agent 和评测集切换视角，筛选版本和状态，查看报告。发布评测集、指定基线及停用 Agent 使用明确的操作提示。 |
-| 页面状态 | `ElSkeleton`、`ElEmpty`、`ElAlert` | 加载、无数据、Agent 暂不可用和权限错误有对应状态。评测差异用文字配合状态色表达。 |
+| 主面板与导航 | DSH 侧栏与主面板插槽、宿主图标、`Button` | 工作空间使用宿主导航。平台会话确认 `ADMIN` 后注册 Benchmark 入口，角色失效或退出时撤下入口。 |
+| 论文工作空间 | `Input`、`Button`、`Modal`、`Tag`、`StateDot` | 调用 Host 文件选择和任务接口，展示引用、队列、进度及可打开的产物。 |
+| Benchmark 维护台 | `SegmentedTabs`、`Menu`、`Input`、`Button`、`Modal`、`Tag`、`Toast` | 「按 Agent」和「按评测集」通过分段标签切换。筛选、确认、错误提示使用 DSH 控件。评测表、分页与图表是项目自己的业务组件。 |
 
-统一在 `apps/web/src/styles/` 管理 Element Plus 主题变量与项目布局样式。页面按角色与业务模块组织，论文引用、进度和逐例差异组件由对应业务数据驱动。[前端目录](architecture.md#仓库目录)
+使用内置 Plugins 页的页头、分组、留白与状态交互作参照。DSH 已提供的通用控件直接复用，评测表和分页用语义化 HTML、DSH 控件及 CSS Modules 实现。读取宿主 `--dsw-*` 语义变量和字体设置，跟随明暗主题、圆角、边框和键盘焦点样式。ECharts 从当前面板读取宿主颜色和字体，主题切换后更新图表。检查窄窗口内的表格滚动、弹窗焦点以及卸载时的订阅和图表清理。[组件目录](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-primitives/README.md#component-catalog) · [Plugins 页面实现](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx) · [主题](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/client/ui-theme/README.md) · [DSH 样式规范](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/docs/web-styling.md#component-rules)
+
+插件构建按锁定的宿主模块表解析 React、React DOM 和 DSH 共享 UI 组件。实际导入路径由该 DSH 版本决定，插件只使用对外组件和插槽。页面样式集中在各 React 组件旁的 CSS Modules。[前端目录](architecture.md#仓库目录)
 
 ### Benchmark 图表设计
 
@@ -109,47 +101,39 @@ Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限�
 | 运行详情 | 结果分布条形图 | 展示通过、未达标、运行异常、待复核和未完成的计数。点击结果类别筛选对应的逐例结果表。 |
 | 回归对照 | 差异计数条形图 | 展示改善、退化、持平和不可比的用例数。点击类别筛选差异表，指标变化仅在可比运行中展示。 |
 
-后端提供图表、报告概览与表格共享的指标和计数。图表采用管理员权限，保持文字标签及可查阅的表格。按需加载 ECharts 折线与条形模块，组件放在 `apps/web/src/components/charts/`。图表随布局变化调整，切换页面时释放实例。[图表数据接口](development/agent-access/api.md#benchmark-图表数据)
+后端提供图表、报告概览与表格共享的指标和计数。图表采用管理员权限，保持文字标签及可查阅的表格。按需加载 ECharts 折线与条形模块，组件放在 `apps/client-ui/src/components/charts/`。图表随布局变化调整，切换页面时释放实例。[图表数据接口](development/agent-access/api.md#benchmark-图表数据)
 
 ### 用户工作空间和运行边界
 
-- 每名用户有一个逻辑工作空间，可跨任务使用已登记文件。平台把本次授权输入按摘要装入只读目录，为当前任务建立独立可写工作目录，结束后上传符合任务声明的产物。即使同一用户发起并行任务，各任务的临时目录也独立。会话续跑时，在容器里用相同绝对工作路径恢复 DSH 记录。
-- **上传与使用。** 平台接收本工作空间的文件上传，检查类型、长度和内容，将通过校验的文件登记为可用，返回文件 ID。提交文件处理任务时通过 ID 选择输入，平台从当前工作空间解析这些 ID，再为 Agent 下发任务级授权。失败的暂存对象按既有清理流程回收。
-- **论文写作。** 用户选择目标章节、写作要求、允许使用的论文来源或已上传材料。Agent 在隔离工作目录生成可下载的 Markdown 论文提纲或章节草稿，保留来源引用并标记证据不足的主张。工作空间展示任务进度及产物。
-- 在线每次问答或执行启动非特权容器运行 DSH。仅挂载当前会话受保护的 `DSH_HOME`、授权输入和当前任务工作目录。根文件系统只读，限制 CPU、内存、进程数、工作目录与时限。平台、运行器管理面及存储管理凭据均在执行容器之外，运行器控制面与适配服务通过内部接口协作。离线评测和候选实验有独立网络与数据卷。
-- 采用项目控制的 DSH SDK profile，允许论文检索、读取本次输入和生成批准的文档产物。SDK 显式传入随版本发布的 `.dsh/cordis.patch.yml`，DSH 按配置加载论文专用 Skills 和服务级 `AGENTS.md`。该 profile 禁用通用 shell、插件安装、任意 Web 访问以及非必需的可选子系统。SDK 调用使用普通 prompt 路径，用户文字不会被适配器转为运行时命令。模型请求只经批准的端点，使用受限凭据。[论文 Agent 的 DSH 配置与指令](architecture.md#论文-agent-的-dsh-配置与指令)
-- DSH 官方把开发者预览的 sandbox 定位为辅助控制，隔离靠容器、进程、文件授权和网络限制落实。基线 profile 默认包含会话日志上传组件。项目 profile 移除 `session-log-deepseek` 并关闭不需要的遥测，在接入测试中核对出站请求体和日志。用户只看到已获授权的输出和引用。[DSH 安全说明](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/SAFETY.md) · [SDK profile](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/bundle/sdk-app/README.md) · [会话日志上传](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/session/session-log-deepseek/README.md)
+- 用户通过本机文件选择或导入页把受支持文件复制到工作空间，由本机 Host 检查类型、长度、路径归属和摘要。任务只接受本机内部文件 ID，读取受控输入副本与只读语料，写入本次任务独立目录。工具拒绝目录逃逸、链接和 Windows 重解析点等会越过工作空间的输入或产物。
+- Windows 和 Linux 共用论文专用 DSH profile，显式加载 `AGENTS.md`、`.dsh/cordis.patch.yml` 和已发布 Skills。本机 DSH 运行器以普通用户启动，只启用论文检索、读取授权副本及生成指定产物的类型化工具。用户文本经 SDK 的普通 prompt 入口提交。初期从工作空间读写和预定义文档处理开始。通用 shell、任意网络和运行时插件安装不开放给论文任务。进程与 Host 分离，任务超时或取消后终止并确认退出。
+- DSH Windows ACL 沙箱报告 `partial`，上游注明读取仍可能不受限。客户端需对两个应用账户验证 Host 与工具层的文件授权，按账户和设备保存独立 SQLite、文件目录及 DSH home。涉及系统权限的边界用 OS 用户和目录权限，应用账户隔离的验收覆盖切换账户和其他账户的资源请求。权限无法建立时拒绝相应操作。云端评测延续容器的文件、网络及资源隔离。[DSH sandbox-local](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/sandbox/sandbox-local/README.md) · [DSH SAFETY](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/SAFETY.md)
+- DSH Host 插件以宿主权限运行。只装载项目审核并锁定的插件包。项目 profile 关闭 `session-log-deepseek` 及非必要遥测和反馈上传路径。本机模型推理可以调用配置授权的模型端点，提交前展示模型将接收哪些材料。项目的点赞、点踩使用自己的最小反馈接口，显式预览将共享的正文或片段。[DSH 插件管理](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/boot/plugin-manager/README.md) · [DSH 内置反馈](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/client/ui-message-feedback/README.md)
 
-### 网页和服务接口
+### 本机和云端接口
 
-浏览器经同源入口访问平台。平台负责认证、工作空间归属和统一任务状态。Agent 的内部凭据、会话标识和运行路径只在服务间传递。Web API 的路径、示例与本地联调端口见[开发文档](development/agent-access/api.md)。
-
-平台→Agent 接口包括 `GET /internal/v1/capabilities`（Agent 标识、契约版本、版本摘要、任务和语料能力）和 `PUT /internal/v1/runs/{jobId}`（以 `jobId` 和执行代次幂等提交），另提供运行状态查询和取消。提交携带截止时间、Agent 版本、任务类型、知识库 ID 与修订、授权输入引用和会话恢复信息。Agent→平台包括以代次校验的 `claim`、`heartbeat`、`events` 和 `complete`。回调由平台按服务身份及任务绑定授权，与浏览器 API 使用不同认证入口。
-
-内部服务需要检查契约版本与能力。版本内新增字段采用可选字段，破坏性变更发布新主版本。缓存超期且服务发现异常时，平台展示最近一次获取的 Agent 目录并标明服务状态。
+DSH React 插件通过已认证的本机 Host 桥接访问工作空间、任务、订阅以及 Benchmark。Host 将明确声明的 Benchmark 操作映射到 Spring Boot `/api/v1/admin/**`，经 HTTPS 携带当前账户的会话与 CSRF 令牌。Spring Security 校验管理角色和访问范围。Windows 和 Linux 的 DSH Host 只监听回环。云端 Spring Boot 平台通过 Nacos 发现 Java 论文 Agent，并用服务身份调用内部接口。[接口与端口](development/agent-access/api.md)
 
 ### 首期容量与排队
 
-- 首期面向 100 名可使用平台的用户。以 100 个账号、20 个并发活跃 Web 会话作为首轮验收负载，其中最多 20 条 SSE 连接。在线 Agent 初始设 5 个并行执行槽，按实例资源和模型供应商限额配置。离线 Benchmark 与 RSI 使用独立额度和执行资源。
-- 已受理且等待执行槽的任务保持 `QUEUED`，前端可查询状态。为等待队列设置可配置上限，超出时向新提交返回 `429 QUEUE_FULL`。已受理任务的同键重试优先返回原记录。平台读取、任务受理和 SSE 状态由平台自身资源承载。
-- 用 100 个测试账号准备代表性历史数据。20 个客户端持续 15 分钟访问 Agent 列表、历史会话、提交和订阅接口。用受控模型模拟负载填满 5 个执行槽并覆盖排队与重连。目标是目录、历史读取及成功受理的响应耗时各自 P95 ≤ 1 秒，模型生成与排队耗时单独记录。验收核对已受理任务与持久化记录一致，避免重复执行及丢失终态。上线前用真实模型核对配额和执行吞吐，并记录测试硬件、数据量、错误率和各阶段耗时。
+- 维持约 100 名首期用户，按 20 个活跃客户端验证云端目录、历史投影、授权同步与管理查询。测 15 分钟，目标目录与历史读取的 P95 ≤ 1 秒，上传按字节量单独记录。模型调用和离线评测限额独立验证。
+- 一台设备默认每工作空间一个运行槽和有界等待队列。同一会话串行，设备负载、队列上限和可并行数随真实测试校准。已受理任务保持可查询，队列满明确返回 `QUEUE_FULL`。本机排队测试与云端评测容量分别记录。
 
 ### 执行状态、幂等与恢复
 
-1. **接受。** 平台在一个 MySQL 事务内创建任务与初始事件，使用唯一约束去重，同键同请求返回原任务。同一个会话串行提交可执行轮次，其他会话可并行。状态查询与 SSE 都以平台任务记录为准。
-2. **派发。** 平台的独立派发线程用 InnoDB `FOR UPDATE SKIP LOCKED` 领取候选任务，分配有时限的租约与单调执行代次。适配服务启动容器前向平台取得一次性执行许可，平台以事务条件更新记录该代次已领取。确认超时可查状态并重复发同代请求，只有首次领取成功的执行者可启动。租约到期后，尚未领取的任务可以生成新代次重新派发。
-3. **运行。** Agent 使用 DSH SDK 发起问答或执行。进度事件通过回调保存到 MySQL，由执行代次和 Agent 事件 ID 去重。平台分配持久化序号供 SSE 补读。Agent 定时续租。适配器失去租约要终止容器，平台拒收过期代次的回调和产物登记。截止或收到取消请求后终止任务进程，等待退出确认或租约到期再写终态。已启动后失联的任务记录为中断，自动重发只适用于未取得执行许可的任务。
-4. **提交。** Agent 上报回答或产物清单与模型、版本和退出原因。平台核对权限和引用，原子写入业务结果及终态并释放当前会话的运行名额。终态包括 `SUCCEEDED`、`FAILED`、`TIMED_OUT`、`CANCELLED`、`INTERRUPTED`，中间状态包括 `QUEUED`、`DISPATCHED`、`RUNNING`、`CANCELLING`。可安全重放的任务由用户发起新尝试，使用新的幂等键并关联原任务。
-5. **恢复。** 新会话使用当前 Agent 发布版本。已有会话按其保存的运行时镜像、节点、原 `DSH_HOME` 和 DSH 会话 ID 调用 `resume_session`。首期同一会话固定到原节点或原卷，可在相同卷重启后继续。恢复失败时明确展示运行历史不可续接，平台已保存的会话内容与产物仍可查阅，用户可另开会话。版本发布和回退保留上一版运行时及会话卷直至相关会话完成、迁移或到达保留期限。
+1. **接受。** 本机 Host 先确认账户、设备和工作空间，再以 `(workspaceId, operation, idempotencyKey)` 检查重试。同键同内容返回原任务及状态，异内容返回冲突。新任务校验有效的 Agent 执行许可、授权语料和输入文件。SQLite 在同一事务内去重并持久化任务和首个进度事件。
+2. **运行。** 本机控制器一次领取一个任务，记录执行代次及运行时会话 ID，用受控 DSH profile 运行。重复启动由单写约束拒绝。取消或超时后由控制器停止任务进程，等待退出后置终态。可查询状态包括 `QUEUED`、`RUNNING`、`CANCELLING` 和 `SUCCEEDED`、`FAILED`、`TIMED_OUT`、`CANCELLED`、`INTERRUPTED`。
+3. **提交。** 完成后先校验产物的路径、文件名和摘要，再在本机事务登记回答或产物以及终态。监听按已提交事件序号补读。云端同步独立记状态，云端确认丢失不会重新执行任务。
+4. **恢复。** DSH 使用原本机 home、工作路径和会话 ID 恢复已保存历史。宿主重启把失去执行进程的在途任务标为中断，终态不被迟到事件覆盖，明确重试时作为关联原任务的新提交。可用清单、已缓存语料及模型连通性共同决定能否新建任务，已验证的当前账户在设备断云时仍可读取已保存内容。已有有效许可、已校验语料及所需模型端点可用时可提交本机任务，许可到期时按停用一节处理。
 
 ### 语料修订与检索
 
 - **来源与绑定。** 首期从 OKF/Git 导入适配器开始。同格式的新知识库通过配置登记，其他格式通过增加导入适配器接入。适配器交付稳定文档标识、版本与引用定位。Agent 可绑定多个允许访问的知识库。单次会话和独立任务固定一个绑定库及其修订，已开立会话沿用原修订。停用绑定时拒绝该库的新会话及任务，已保存历史仍可查询。
-- **导入和检索。** 维护台指定允许来源和 Git SHA，从 `wiki/` 的 OKF 索引解析论文、速览、章节及可用图表位置，校验相对路径、内容摘要和可归档权限。先在暂存区生成快照与索引，校验成功后事务切换生效版本。首期用论文标识、标题、主题与章名检索，再按 `digest.md` 和相关章节取证。源内容使用版本化对象引用，MySQL 保存结构化索引。基线先验证这种检索覆盖代表性问题，再根据语料规模和命中情况评估全文或向量索引。引用保存仓库、提交、文件路径及可用的章节、页码或图表定位。[知识库结构](https://github.com/vjp2964ztn-cyber/transferattack-wiki/blob/706a2d470bbd97b020012b603d1b82994de0d2ca/ARCHITECTURE.md)
+- **导入和检索。** 维护台指定允许来源和 Git SHA，从 `wiki/` 的 OKF 索引解析论文、速览、章节及可用图表位置，校验相对路径、内容摘要和可归档权限。先在暂存区生成快照与索引，校验成功后事务切换生效版本。已授权客户端下载并校验冻结快照后建立本机只读检索缓存，已缓存修订缺失时提示下载。首期用论文标识、标题、主题与章名检索，再按 `digest.md` 和相关章节取证。源内容使用版本化对象引用，MySQL 保存结构化索引。基线先验证这种检索覆盖代表性问题，再根据语料规模和命中情况评估全文或向量索引。引用保存仓库、提交、文件路径及可用的章节、页码或图表定位。[知识库结构](https://github.com/vjp2964ztn-cyber/transferattack-wiki/blob/706a2d470bbd97b020012b603d1b82994de0d2ca/ARCHITECTURE.md)
 
-### Web Benchmark 维护台
+### Benchmark 维护台
 
-管理员可在网页独立完成基线建立、回归评测、历史复跑和版本对照。评测用例、评分材料、结果和证据从 Benchmark 维护台访问。RSI 从维护台选取已发布的训练、验证和独立测试集，引用同一套评测运行与结果。
+管理员可在客户端的维护台独立完成基线建立、回归评测、历史复跑和版本对照。评测用例、评分材料、结果和证据从 Benchmark 维护台访问。RSI 从维护台选取已发布的训练、验证和独立测试集，引用同一套评测运行与结果。
 
 - **按 Agent 管理。** 先选 `agentKey`，再选一个兼容评测集及发布版本。该 Agent 在不同评测集上的运行和基线各自管理。
 - **按评测集管理。** 先选 `suiteVersionId`，查看论文 Agent 的兼容发布版本；选择两个运行后按用例对照。查询和存储保留 `agentKey` 供未来跨 Agent 扩展。
@@ -159,14 +143,14 @@ Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限�
 | 评测概览 | 查看近期运行、当前进度和已指定的基线。可按 Agent 版本、评测集和状态筛选并进入详情。 |
 | 用例库 | 从语料证据或审核后的反馈建立问答、执行用例。记录输入、来源、评分依据及预期产物。草稿可修改、提交和复核。退回时保存理由。已审核版本作为不可变的引用，后续修改创建新版本。 |
 | 评测集 | 选择已审核的用例版本，登记集合名称及用途，发布冻结版本。发布新评测集版本后，原运行仍关联原版本。 |
-| 评测运行 | 选择 Agent 版本、评测集版本、语料和执行配置，从网页发起运行。进度包含用例总数和各类结果数。可取消待执行与可中断工作，也可按原清单复跑，生成关联的独立运行。 |
+| 评测运行 | 选择 Agent 版本、评测集版本、语料和执行配置，从客户端维护台发起运行。进度包含用例总数和各类结果数。可取消待执行与可中断工作，也可按原清单复跑，生成关联的独立运行。 |
 | 结果与回归对照 | 查看运行配置、通过率、覆盖率、耗时和逐例证据。将已完成运行设为指定评测集版本下的基线，再与另一运行对照，查看改善、退化、持平与不可比项。 |
 | 反馈与 RSI | 审核点踩并整理出可单独执行的用例。从已发布评测集发起 RSI、查看迭代与独立测试，再决定是否采用或回退 Agent 版本。 |
 
 - **用例、评测集和基线数据。** 用例使用稳定 ID，版本关联审核状态、来源和评分规则。评测集版本固定同一个语料修订，通过 `suite_case` 引用确定的用例版本并冻结顺序。使用 `benchmark_baseline` 记录同一 `agent_key` 和评测集版本下的当前基线运行、选择人和时间，变更记录进入审计。历史对照继续通过具体运行 ID 复查。
 - **受理、复跑和取消。** 提交时保存运行清单，记录 AgentBundle、镜像、模型版本、语料、评测集、规则、评测器版本、权限和预算。运行状态包括排队、执行、待评分复核、完成、故障、取消中和已取消。取消保留已提交的逐例结果，未执行项标为未完成。复跑复制原清单并关联原运行；依赖已失效时返回具体依赖及处置结果。
 - **执行与评分。** 用例在独立工作目录执行。问答按参考要点和引用支撑性评分，执行按任务终态和产物规则评分。需要人工复核的用例先显示待复核，复核保存判定、理由、操作者和证据。完成后的结果与运行清单保留供历史查询。
-- **指标与比较。** 通过率使用可判定用例为分母，覆盖率使用已判定用例数除以用例总数。运行异常、待复核与未完成分别显示，分母为零时标明无可用结果。论文 Agent 的版本回归固定评测集版本、语料、评分、覆盖和外部执行条件，逐例按用例版本匹配，同时展示被测发布及其模型配置。条件不同或有效覆盖不一致时展示不可比原因。不同评测集的指标分别呈现。
+- **指标与比较。** 通过率使用可判定用例为分母，覆盖率使用已判定用例数除以用例总数。运行异常、待复核与未完成分别显示，分母为零时标明无可用结果。论文 Agent 的版本回归固定评测集版本、语料、评分、覆盖和外部执行条件，逐例按用例版本匹配，同时展示被测发布及其模型配置。覆盖是否一致按可判定用例集合比较。条件不同或集合不一致时展示具体差异，仅在可比时展示汇总通过率变化。不同评测集的指标分别呈现。
 
 [Benchmark 开发接口](development/agent-access/api.md#评测运行)
 
@@ -187,10 +171,10 @@ Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限�
 
 #### 首期接入方式
 
-1. **把点踩变成训练任务。** 维护者从错误引用等反馈中提炼可复跑的问题、论文证据、预期和评分条件，经审核后进入训练集。每次实验冻结相互独立的训练集、验证集、独立测试集及论文修订。优化 Agent、Memory 和 Reflection 只读取授权的训练证据。按用例归属和证据权限分别校验，验证与独立测试的样本、原始输出和评分细节保留在评测侧。
-2. **运行 WikiSkill 式循环。** 从当前线上 DSH 版本快照初始化离线父版本。首个实验目标选引用和阅读流程相关的 Skill，其他提示词按明确的 Target 配置启用。每轮运行训练、生成候选、检查差异、执行同条件验证并记录选择理由。改进且满足防退化条件的候选成为下一轮父版本。持平、退化、结果不可比较或无有效改动时保留父版本。耗尽轮次、评测次数或时间预算后返回当前最优的有效版本。每轮保存父版本、候选、差异、证据、实际模型、验证结果及 Memory 版本。Reflection 可以单独启用，修订限于优化器资源，记录其版本及使用它的后续调用。
-3. **对照并交付候选。** 为最终验证预留评测预算，在冻结的独立测试集上运行初始基线和最终候选，展示问答、引用和产物等逐例结果。独立测试中断时，报告标明验证未完成。维护者确认后，使用 Agent 微服务自身的版本发布和回退机制，Spring Boot 平台按同一契约继续服务。历史会话和评测记录保留实际处理版本。
-4. **验证集成契约。** 优先验证 ARSI 自定义 Evaluator 能否调用本项目 Benchmark 执行器，并将候选版本、用例、状态和逐例证据映射到 Measurement。也验证离线候选能使用与在线论文 Agent 相同的 DSH 配置和能力。若评测接入契约无法满足这些条件，则沿用论文 Benchmark 的 Evaluator，通过独立的实验执行器实现上述 WikiSkill 循环。Spring Boot 平台负责发起实验和展示结果，实验执行器管理候选与轮次。
+1. **把点踩变成训练任务。** 维护者从错误引用等反馈中提炼可复跑的问题、论文证据、预期和评分条件，经审核后进入训练集。每次实验冻结相互独立的训练集、验证集、独立测试集及各自的论文修订，以逻辑用例 ID 校验三组用例互斥。优化 Agent、Memory 和 Reflection 只读取授权的训练证据。按用例归属和证据权限分别校验，验证与独立测试的样本、原始输出和评分细节保留在评测侧。
+2. **运行 WikiSkill 式循环。** 从实验指定的已登记基线发布快照初始化离线父版本。首个实验目标选引用和阅读流程相关的 Skill，其他提示词按明确的 Target 配置启用。每轮运行训练、生成候选、检查差异、执行同条件验证并记录选择理由。改进且满足防退化条件的候选成为下一轮父版本。持平、退化、结果不可比较或无有效改动时保留父版本。耗尽轮次、评测次数或时间预算后返回当前最优的有效版本。每轮保存父版本、候选、差异、证据、实际模型、验证结果及 Memory 版本。Reflection 可以单独启用，修订限于优化器资源，记录其版本及使用它的后续调用。
+3. **对照并交付候选。** 为最终验证预留评测预算，在冻结的独立测试集上运行初始基线和最终候选，展示问答、引用和产物等逐例结果。独立测试中断时，报告标明验证未完成。维护者确认后，通过 Agent 微服务发布新签名清单或指回上一版本。客户端刷新后检查兼容性并按实际加载版本执行新会话。历史会话和评测记录保留原版本。
+4. **验证集成契约。** 优先验证 ARSI 自定义 Evaluator 能否调用本项目 Benchmark 执行器，并将候选版本、用例、状态和逐例证据映射到 Measurement。也验证离线候选与客户端使用同一版 AgentBundle、论文工具行为和语料契约。记录 OS、模型与运行 profile 的差异。若评测接入契约无法满足这些条件，则沿用论文 Benchmark 的 Evaluator，通过独立的实验执行器实现上述 WikiSkill 循环。Spring Boot 云端平台负责发起实验和保存结果，实验执行器管理候选与轮次。
 
 ## Risks / Trade-offs
 
@@ -199,33 +183,30 @@ Vue 通过 `GET /api/v1/me` 获取服务端角色，决定导航及路由权限�
 - **语料更新、模型漂移和评分差异会影响对照** → 固定能固定的版本与参数，记录实际运行配置，报告缺失依赖和无法确认的比较条件。
 - **反馈样本具有选择偏差** → 成对展示目标失败样本和独立回归集结果，避免单靠点踩数或目标样本结果决定采用。
 - **离线实验对线上造成资源争用** → 在 Agent 停用、响应超时及实验运行时，验证平台关键路径可用并核对调用隔离。
-- **本地持久卷随节点丢失** → 保留会话归档及平台业务历史。恢复演练以相同路径重挂 DSH home，坚持单写。首期接受已运行任务中断，节点或卷恢复后再续接会话历史。
+- **终端丢失或损坏** → 提供本机一致备份和已同步记录的云端访问。备份恢复后重新校验版本、路径和 DSH home。
 - **第三方论文资料的使用条款因来源而异** → 保留来源与可见范围，按授权决定可存储、展示或送入模型处理的内容。
 
 ## Migration Plan
 
 ### 部署和回退
 
-1. 用独立镜像交付平台、Nacos、论文 Agent 适配服务、在线运行器和离线执行器。Vue 生产构建由同源入口托管。Compose 中先启动 MySQL、Redis、对象存储和平台，确认平台就绪与历史访问，再启动 Nacos 及 Agent，验证发现能够恢复。首期使用单节点 Nacos，启用鉴权，服务端口留在内部网络。部署凭据由各服务独立注入，迁移任务使用专门账户。
-2. Agent 镜像随版本锁定 DSH profile、SDK、工具声明、Bundle 与模型配置。为发布标记新增可路由的版本，加载验证通过后再切换新会话的默认版本。保留仍有会话绑定的旧镜像和卷。回退只切换默认 Agent 版本，已有会话遵循原绑定和兼容检查。
-3. 在仓库 `db/schema/` 维护编号 SQL。空库从 `001-init.sql` 开始，按编号顺序应用脚本。已有数据的环境由发布者按发布说明应用尚未执行的脚本，应用前备份，应用后检查关键数据与接口。已共享的脚本保持原样，后续结构改动采用新编号。数据库备份和对象存储备份通过对象摘要和备份时间核对。暂停对应会话写入并让 SDK 有序退出后快照 DSH home，恢复时用原相对目录结构、UID 和已验证版本。
-4. 使用关联 ID 串起平台、Agent 与评测运行。采集 Agent 调用时延与错误、队列等待、租约失效、DSH 恢复失败、对象提交失败、评测覆盖和 RSI 预算指标。日志以状态、耗时和版本标识为主，执行正文、令牌和原始用户材料按授权归档。
+1. 云端独立部署 Spring Boot 平台、Nacos、Java 论文 Agent 服务和评测及 RSI 执行器。Compose 先启动存储和平台，再验证 Agent 后置注册。Nacos 和内部接口保留在服务网络，客户端只访问对外 HTTPS。
+2. Windows 发布经实际安装验证的 DSH 桌面宿主或项目自带 Electron 壳，两种载体均加载同一项目插件。Linux 发布适用于锁定 DSH Web 版本的插件。安装时自检兼容性，启动时校验已签名 Agent 制品及摘要。更新在两端分别走前向和回退验证，已有历史所需的版本保留至达到保留期限。
+3. 云端应用 `db/schema/` 编号 SQL 并验证已有数据。客户端 SQLite 迁移前备份，同步失败与迁移失败给出明确状态。恢复后核对本机工作空间与 DSH home、云端对象摘要及已同步条目。
+4. 关联请求 ID、任务 ID、设备和实际 Agent 版本。记录本地启动时延、队列和失败原因、同步重试和冲突、评测覆盖与 RSI 预算。日志只保留诊断所需元数据。
 
 ### 关键方案的验证
 
-| 项目 | 实施中的验收 |
+| 项目 | 实施验收 |
 | --- | --- |
-| DSH 恢复与 profile | 用固定版本和 mock 模型做两轮问答，中间重建容器并挂回相同 home。检查 SDK 能恢复上下文，租约能排除第二个写入者，工具清单只包含批准能力。断电式中断检查已提交历史与任务终态，并核对请求体没有额外会话日志上传。 |
-| Spring Cloud 挂载 | 在 Agent 缺席时启动平台，随后注册和替换兼容实例。检查平台进程及其核心接口，并模拟 Agent 宕机和启动慢、注册中心失联及不兼容契约。 |
-| 平台存储 | 在 MySQL 8.4 验证空库执行编号 SQL，以及已有数据时按发布说明升级。并行提交、丢失 ACK、租约失效及 Redis 清空后，检查任务唯一性、结果提交代次和 SSE 补读。用真实 S3 兼容服务验证上传、校验、下载授权和孤立暂存清理。 |
-| 首期容量 | 用 100 个测试账号覆盖首期数据规模，按 20 个并发 Web 会话及 5 个在线执行槽验证延迟、排队、限流和任务完整性。 |
-| 数据隔离 | 两个测试用户并发读写同名文件，核对运行容器只可见当前授权输入与工作目录。使用合成数据检查历史、SSE、下载和离线证据的访问控制。 |
-| 角色、文件与写作 | 用普通用户与管理员验证导航和直接请求权限。上传合规文件、拒绝不支持的文件、提交论文草稿任务并下载产物。核对不同角色的私有文件归属，以及点赞、点踩和重新评价。 |
-| Web Benchmark | 从网页完成用例审核、评测集发布、运行与逐例复核、设置基线、历史复跑和对照。核对取消后的部分结果、汇总分母及版本不匹配提示。 |
-| 论文 Agent 和知识库 | 为论文 Agent 绑定第二份测试语料，核对授权与历史修订。用论文 Agent 跑两个评测集，再用它的两个版本跑同一评测集并对照。停用论文 Agent 后检查历史查询。 |
-| RSI | 用一个受支持论文任务验证 ARSI 与 Evaluator 的对接，再验收多轮候选继承、隔离测试、独立上线与回退。 |
+| 载体与发布 | 用同一插件在干净 Windows 安装版和 Linux 本机 DSH Web 打开 React 主面板，测试 DSH 原生组件及主题、ECharts、文件选择、认证、卸载重载、资源加载和重启。将结论及版本写入实现规格。 |
+| 本机任务闭环 | 两端均从用户入口完成带引用问答、文件导入和草稿产出。检查文件系统和进程位置、超时停止、幂等、SQLite 和 DSH 历史恢复。 |
+| 数据隔离与同步 | 两个账户和两台设备覆盖同名文件、切换账户、引用他人 ID 及未授权路径。模拟断线、丢失响应、重复提交、撤销与版本冲突。核对云端只有获准字段和对象。 |
+| Spring Cloud | 在 Agent 缺席时启动平台，再注册、停用和替换兼容实例。验证 Nacos 延迟或失联，以及 Agent 不兼容时平台继续提供历史功能。 |
+| 持久化与容量 | 在真实 MySQL 和 S3 兼容服务验证 SQL、对象确认及清理。用 100 个账号和 20 个活跃客户端测云端读写，单机测本机排队与重启恢复。 |
+| Benchmark 与 RSI | 冻结语料与执行环境，按两种入口对比两个发布版本，核对可比性、图表和报告。完成 ARSI 对接验证、候选迭代、独立测试及客户端采用和回退。 |
 
 ## Open Questions
 
-- 首个可发布的 DSH、SDK 和 AgentBundle 组合要通过运行验证。当前技术结论来自上游源码和文档。
-- 模型服务及版本可固定程度、任务资源限额、语料和会话保留期限、健康指标目标、样本数量与候选采用阈值待部署条件和首批基线校准。
+- 快照与对象保留期限、模型版本可固定程度、进程资源配额及 RSI 采用阈值待首批联调和基线数据校准。
+- Windows 安装载体和两端支持的 DSH 版本由插件联调结果确定。

@@ -1,93 +1,90 @@
-# Benchmark Web API 与开发端口
+# 论文 Agent 本机接口、云端 API 与开发端口
 
-本文是首期论文 Agent 的接口设计，供 Vue 3、Element Plus 页面、Spring Boot 和联调测试共同使用。接口实现时交付 OpenAPI 3.1 描述，并用实际接口校对本文的请求、响应和错误示例。
+DSH React 插件调用本机 Host 完成工作空间操作，并通过 Host 访问云端 Spring Boot 的身份、Agent 目录、发布授权、同步和 Benchmark 管理接口。接口实现时交付云端 OpenAPI 3.1 与本机 Host 的 TypeScript 契约，并按 Windows 安装版和 Linux 本机 Web 的联调结果核对本文。
 
 ## 本地开发端口
 
-| 组件 | 默认端口 | 联调入口 |
+| 组件 | 默认端口或通道 | 联调入口 |
 | --- | --- | --- |
-| Vue 3 / Vite / Element Plus | `5173` | 浏览器访问 `http://localhost:5173`。Vite 将 `/api` 代理到 Spring Boot，SSE 经过同一代理。 |
-| Spring Boot Benchmark | `8080` | Web API 服务。后端直连测试用 `http://localhost:8080/api/v1`。 |
-| 论文 Agent 适配服务 | `8081` | 由 Spring Boot 经 Nacos 发现和调用。 |
-| Nacos 服务端 | `8848` / `9848` | Compose 网络内使用 HTTP 主端口和客户端 gRPC 端口。客户端地址配置为 `nacos:8848`。 |
-| Nacos 控制台 | `8080`（容器内） | 本机确需访问控制台时可绑定 `127.0.0.1:8849`，与平台的 `8080` 分开。 |
-| MySQL / Redis / 对象存储 | `3306` / `6379` / `8333` | Compose 服务网络中的默认端口。 |
+| Linux DSH Web | `127.0.0.1:3080` | `dsh web` 本机入口，可覆盖或用 `--port 0` 分配测试端口。 |
+| Windows DSH 桌面宿主 | 本机回环动态端口 | 由桌面壳和私有 IPC 协商；生产 UI 从已打包资产加载。独立 Electron 备选启动同一 DSH Web Host，并加载同一插件面板。 |
+| Spring Boot Benchmark | `8080` | 本地联调云端 HTTPS/API，接口测试用 `http://localhost:8080/api/v1`。 |
+| Java 论文 Agent 微服务 | `8081` | 平台经 Nacos 发现，服务身份访问 `/internal/v1`。 |
+| Nacos | `8848` / `9848` | Compose 内部服务注册及 gRPC。控制台需要时绑定 `127.0.0.1:8849`。 |
+| MySQL / Redis / 对象存储 | `3306` / `6379` / `8333` | Compose 内部。客户端 SQLite 和 DSH 会话目录不监听端口。 |
 
-端口可通过本地配置覆盖。生产环境通过同源 HTTPS 提供网页及 `/api/v1`，服务注册、Agent 和存储端口供内部组件使用。[Nacos 端口说明](https://nacos.io/en/docs/latest/manual/admin/deployment/deployment-overview/)
+生产客户端通过平台 HTTPS 访问云端，DSH Host 绑定本机回环。客户端不加入 Nacos 服务网段。[Nacos 端口说明](https://nacos.io/en/docs/latest/manual/admin/deployment/deployment-overview/)
 
 ## 通用约定
 
-- Web 基路径为 `/api/v1`。登录后使用会话 Cookie。登录前与登录后分别获取 CSRF 令牌，后续写请求携带会话对应的令牌。Agent 功能对 `USER` 与 `ADMIN` 开放，所有 `/api/v1/admin/**` 需要 `ADMIN`。每个用户通过资源归属检查访问自己的会话、工作空间、文件、任务和产物。
-- 普通请求使用 JSON，ID 为字符串，时间为 UTC 的 ISO 8601 字符串。列表返回 `items` 和可选的 `nextCursor`。
-- 问答、执行、评测运行及复跑使用 `Idempotency-Key`。同一账号在同一操作用相同键和相同请求体重试时，返回已受理的资源 ID。请求体不同返回 `409`。
-- 错误用 `application/problem+json`，包含 HTTP 状态、稳定的 `code` 和 `requestId`。对其他用户资源的访问返回 `404`。授权不足的管理操作返回 `403`。兼容变更用可选字段，破坏性变更通过新主版本发布。
+- 云端基路径为 `/api/v1`。客户端 Host 管理云端会话 Cookie 和 CSRF 令牌，向 React 界面提供必要的角色和业务数据。登录前与登录后分别获取 CSRF 令牌，云端写入携带当前会话的对应令牌。DSH Host 的本机身份及平台会话分别校验。绑定设备的同步操作同时校验账户、设备和资源归属。
+- 本机操作用版本化类型契约，通过 DSH 已认证的 Host 桥接。其方法和数据在不同宿主下保持一致。使用回环 HTTP 的入口检查 Host/Origin、会话及资源归属。文件引用只接受工作空间 ID 和文件 ID，响应不泄露物理路径。
+- ID 为字符串，时间使用 UTC ISO 8601。列表返回 `items` 和可选的 `nextCursor`。本机任务与云端评测使用幂等键，同键同内容复用原资源，同键异内容返回 `409`。本机进度按事件序号订阅和补读。
+- 云端错误使用 `application/problem+json`，包含状态、稳定的 `code` 和 `requestId`。本机错误保留同一语义字段。跨账户读取返回 `404`，直接访问管理接口而无角色权限时返回 `403`。兼容变更用可选字段，破坏性变更发布新主版本。
 
 ## 登录与身份
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
 | `GET /api/v1/auth/csrf` | 建立登录或写请求的 CSRF 上下文 | 令牌及请求头名称 |
-| `POST /api/v1/auth/login` | 表单字段 `username`、`password`，携带 CSRF 令牌 | `204`，设置会话 Cookie |
-| `POST /api/v1/auth/logout` | 当前会话及 CSRF 令牌 | `204`，清除会话 |
-| `GET /api/v1/me` | 当前会话 | 用户、角色及 `workspaceId`，`ADMIN` 展示 Benchmark 入口 |
+| `POST /api/v1/auth/login` | `username`、`password`、CSRF 令牌 | `204`，设置 Host 持有的会话 Cookie |
+| `GET /api/v1/me` | 当前会话 | 用户、角色、`workspaceId`，`ADMIN` 展示维护台 |
+| `POST /api/v1/devices` | 当前会话、本机安装标识、客户端版本 | 有效的 `deviceId` 与设备授权 |
+| `POST /api/v1/auth/logout` | 当前会话及 CSRF 令牌 | `204`，清除会话，本机 Host 关闭该账户的活动上下文 |
 
-## Agent 目录与论文检索
-
-| 方法与路径 | 请求 | 响应 |
-| --- | --- | --- |
-| `GET /api/v1/agents` | 当前会话 | 可使用的 Agent 标识、能力、可用状态及契约版本 |
-| `GET /api/v1/agents/{agentKey}/corpora` | Agent 标识 | 可选知识库、默认库及生效修订 |
-| `GET /api/v1/papers` | `agentKey`、`corpusId`、搜索词、可选修订及分页游标 | 所选绑定库内可访问的论文和来源定位 |
-
-## 论文问答与会话
+## Agent 目录、版本与论文检索
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `GET /api/v1/conversations` | 分页游标 | 本人的会话列表 |
-| `POST /api/v1/conversations` | `agentKey`、可选 `corpusId`，省略时使用已配置的默认库 | `201`，会话 ID、Agent 版本、固定的知识库和修订 |
-| `GET /api/v1/conversations/{id}/messages` | 分页游标 | 会话消息、来源引用及实际运行版本 |
-| `POST /api/v1/conversations/{id}/messages` | `text`、可选 `sourceIds` | `202`，`jobId` 和状态 |
+| `GET /api/v1/agents` | 当前会话 | Agent、能力、契约版本及云端可用状态 |
+| `GET /api/v1/agents/{agentKey}/release-manifest` | 设备标识、平台、运行器与协议版本、可选原会话发布 ID | 签名发布清单、发布 ID、摘要、能力、下载引用和本机执行许可有效期 |
+| `GET /api/v1/agents/{agentKey}/corpora` | Agent 标识 | 可选库、默认库及当前修订 |
+| `GET /api/v1/corpora/{id}/revisions/{revisionId}/snapshot` | 语料标识、修订和经授权的 Agent | 快照下载入口、大小及校验摘要 |
+| `GET /api/v1/papers` | `agentKey`、`corpusId`、修订、关键词和分页 | 可访问的云端论文目录和来源定位 |
 
-问答受理示例
+本机 Host 检查发布签名、摘要、兼容范围及执行许可有效期。运行器不可用时显示 `AGENT_UNAVAILABLE`。给现有本机会话续发许可时，使用该会话绑定的兼容发布。任务实际加载的语料和版本来自本机已校验快照。
 
-```http
-POST /api/v1/conversations/7e349a7a-5eea-4e86-a770-98807112d94b/messages
-Content-Type: application/json
-Idempotency-Key: 2b511975-7be0-4227-bcb5-7418b8a74457
-X-CSRF-TOKEN: <token>
+## 论文问答、文件导入与草稿
 
-{"text":"请总结论文结论并给出出处。"}
-```
+| 本机方法 | 请求 | 响应 |
+| --- | --- | --- |
+| `conversations.list` | 分页 | 本账户在当前设备的会话及固定版本 |
+| `messages.list` | 会话 ID、分页 | 本机会话的回答、引用及实际运行版本 |
+| `conversations.create` | `agentKey`、可选 `corpusId` | 会话 ID、发布版本和固定语料修订 |
+| `messages.submit` | 会话 ID、`text`、可选 `sourceIds`、幂等键 | 受理的 `jobId` 和状态 |
+| `files.import`、`files.list` | 授权的本机文件选择或分页 | 所属工作空间内的 `fileId`、名称、大小、类型和摘要 |
+| `tasks.submit` | Agent、语料、任务类型、引用、授权 `inputFileIds`、参数和幂等键 | 本机任务 ID、受理状态及冻结版本 |
+| `jobs.get`、`jobs.subscribe`、`jobs.cancel` | 任务 ID，订阅可带最后事件序号 | 进度、终态、输出 ID，或取消受理结果 |
+| `artifacts.list`、`artifacts.open` | 分页或产物 ID | 本机产物元数据，或受控保存/打开结果 |
 
-```json
-{"jobId":"324d50b2-c9ee-41a1-b071-39c0e46d8882","status":"QUEUED"}
-```
+本机 Host 校验文件类型、大小及工作空间归属。失败返回 `FILE_TOO_LARGE`、`UNSUPPORTED_FILE_TYPE` 或对应的访问错误。写作任务用 `PAPER_DRAFT`，参数含章节和写作要求。回答含可回到原语料修订的页码、章节或图表引用。运行器不可用时显示 `AGENT_UNAVAILABLE`，队列达到上限返回 `QUEUE_FULL`，原任务可继续查询。会话和任务创建由本机 API 受理。
 
-完成的回答引用包含语料修订、文档路径和可用的页码、章节或图表定位。评价入口见[回答评价与反馈审核](#回答评价与反馈审核)。
+任务状态以本机记录为准，包含 `QUEUED`、`RUNNING`、`CANCELLING`、`SUCCEEDED`、`FAILED`、`TIMED_OUT`、`CANCELLED` 和 `INTERRUPTED`。在已验证账户下，同键同内容的重试返回原任务及其当前状态。新的任务也须满足当前执行许可、语料和队列校验。
 
-## 工作空间与文件上传
+## 工作空间同步
+
+React 通过 Host 发起共享或撤销并查看同步状态。Host 本机保留待处理操作及结果，并从下方接口补读其他设备的云端记录。已同步记录可以跨设备查阅，本机会话列表和任务状态从原设备读取。
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `POST /api/v1/workspaces/{id}/files` | `multipart/form-data`，字段 `file` | `201`，已校验的 `fileId`、文件名、大小和媒体类型 |
-| `GET /api/v1/workspaces/{id}/files` | 分页游标 | 本工作空间可用于任务的文件 |
+| `POST /api/v1/workspaces/{id}/sync/uploads` | `deviceId`、对象用途、大小和摘要 | 有时限的暂存上传授权 |
+| `POST /api/v1/workspaces/{id}/sync/operations` | `deviceId`、`clientOpId`、资源 ID、预期版本、已确认字段或对象摘要，支持发布或撤销 | 同步确认、云端版本，或 `409 SYNC_CONFLICT` |
+| `GET /api/v1/workspaces/{id}/sync/events` | `deviceId`、补读游标 | 新增、更新和撤销事件及新游标 |
+| `GET /api/v1/workspaces/{id}/sync/items/{itemId}/download` | 已共享项目和设备 | 校验归属、共享状态后的短期下载授权 |
 
-上传格式和大小按平台配置校验。超限返回 `413 FILE_TOO_LARGE`，格式不支持返回 `415 UNSUPPORTED_FILE_TYPE`。任务输入使用文件 ID，引用他人文件与文件不存在均返回 `404`。
+本机先在事务中持久化待同步操作，再发起云端请求。服务器按账户、设备和 `clientOpId` 去重，并在确认前核验上传对象。撤销后停止签发新的下载授权，旧授权按短有效期失效。云端历史投影和已共享副本可跨设备查阅。正在执行的本机任务、访问路径、完整 DSH 日志和凭据只由原设备管理。
 
-## 文件处理、论文写作与任务进度
+## 论文 Agent 微服务内部接口
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `POST /api/v1/workspaces/{id}/tasks` | `agentKey`、可选 `corpusId`、`taskType`、`sourceIds`、`inputFileIds` 和任务参数 | `202`，`jobId` 和状态，受理时固定知识库修订 |
-| `GET /api/v1/workspaces/{id}/tasks`、`GET /api/v1/workspaces/{id}/artifacts` | 分页游标 | 工作空间内的任务或产物列表 |
-| `GET /api/v1/jobs/{id}` | 任务 ID | 状态和进度，完成后给出答案或产物 ID |
-| `GET /api/v1/jobs/{id}/events` | 任务 ID，可带 `Last-Event-ID` | SSE，按持久化事件序号补读后继续推送 |
-| `POST /api/v1/jobs/{id}/cancel` | 任务 ID | 当前状态，取消请求受理后通过任务接口查看终态 |
-| `GET /api/v1/artifacts/{id}/download` | 产物 ID | 经归属校验的下载响应或短期下载授权 |
+| `GET /internal/v1/capabilities` | 平台服务身份 | Agent 标识、接口版本和能力 |
+| `GET /internal/v1/releases/{releaseId}` | 平台服务身份和发布标识 | 签名发布清单及制品引用 |
+| `PUT /internal/v1/evaluation-runs/{executionId}` | 评测执行器身份、已登记发布 ID 或已校验的实验候选 ID、冻结用例与语料、执行代次及截止时间 | 幂等受理结果 |
+| `GET /internal/v1/evaluation-runs/{executionId}` | 评测执行器身份和执行 ID | 状态、判定输入及证据引用 |
+| `POST /internal/v1/evaluation-runs/{executionId}/cancel` | 评测执行器身份与执行代次 | 取消受理状态 |
 
-文件处理任务通过 `inputFileIds` 指定上传材料。论文写作的 `taskType` 为 `PAPER_DRAFT`，任务参数包含写作要求和目标章节，通过 `sourceIds` 或 `inputFileIds` 指定材料。成功的任务返回可下载的 Markdown 草稿所对应的产物 ID。具体任务类型由 Agent 能力描述提供。
-
-问答与执行共用任务状态。SSE 终态通知送达后，客户端关闭订阅并查询任务资源。Agent 暂不可用时返回 `503 AGENT_UNAVAILABLE` 或在已受理任务中记录失败原因。执行槽已满时，已受理任务显示 `QUEUED`。等待队列达到上限时，新提交返回 `429 QUEUE_FULL`。
+Benchmark 执行器领取云端清单，调用论文 Agent 微服务调度隔离 DSH。常规评测指定已登记发布，RSI 候选仅在所属实验的授权执行中可用。内部评测保留执行代次与时限。重复提交按代次与请求摘要核对，过期代次的结果不覆盖现有记录。用例和证据来源须在清单授权范围内。本机任务经本机接口受理。
 
 ## Agent 挂载与知识库绑定
 
@@ -99,7 +96,9 @@ X-CSRF-TOKEN: <token>
 | `GET /api/v1/admin/agents/{agentKey}/corpora` | Agent 标识 | 当前绑定及默认知识库 |
 | `PUT /api/v1/admin/agents/{agentKey}/corpora` | 绑定的 `corpusIds`、可选 `defaultCorpusId` | 校验后的绑定和默认库 |
 
-首期由部署配置登记论文 Agent，维护台管理它的发布、启停和知识库绑定。启用时校验注册实例和服务契约。`agentKey` 和版本化的 Agent HTTP 契约用于后续接入其他 Agent。会话和独立任务提交必须使用仍有效的知识库绑定。未配置默认库时，请求显式选择 `corpusId`。提交不属于所选库或冻结修订的来源时返回 `422 CORPUS_SOURCE_MISMATCH`。停用论文 Agent 后的新在线提交返回 `409 AGENT_DISABLED`，历史会话与报告仍可查询。
+首期由部署配置登记论文 Agent，维护台管理它的发布、客户端入口启停和知识库绑定。启用时校验注册实例和服务契约。`agentKey` 和版本化的 Agent HTTP 契约用于后续接入其他 Agent。本机提交须使用获准清单及有效的知识库绑定。未配置默认库时，请求显式选择 `corpusId`。提交不属于所选库或冻结修订的来源时返回 `422 CORPUS_SOURCE_MISMATCH`。
+
+客户端获知停用或执行许可到期时，新任务返回 `AGENT_DISABLED` 或 `RELEASE_LEASE_EXPIRED`，对应尚未开始的任务标记为 `CANCELLED` 并记录原因。已经开始的任务按本机时限收尾。本机历史和云端报告仍可查，云端评测以其自身的冻结配置和授权为准。
 
 ## 知识库和语料修订管理
 
@@ -109,6 +108,10 @@ X-CSRF-TOKEN: <token>
 | `POST /api/v1/admin/corpora` | 名称、`adapterType`、经配置许可的来源引用 | `201`，新的 `corpusId` |
 | `POST /api/v1/admin/corpora/{id}/revisions` | `gitSha` | 导入任务及其状态 |
 | `PUT /api/v1/admin/corpora/{id}/active-revision` | 已校验的 `revisionId` | 生效的语料修订 |
+
+## Benchmark 插件接入
+
+Benchmark 面板经 DSH 本机 Host 访问下列 Spring Boot 管理接口。UI 发送声明过的业务操作及参数，Host 校验本机身份、按固定映射调用平台 HTTPS API，并持有账户会话及 CSRF 令牌。Spring Security 对每个 `/api/v1/admin/**` 调用独立校验角色。插件据此显示已登录状态、权限错误或重试入口。Windows 和 Linux 复用同一份接口，Nacos 与 Java Agent 内部接口留在云端服务网络。
 
 ## Benchmark 用例编写与审核
 
@@ -170,14 +173,14 @@ X-CSRF-TOKEN: <token>
 | `PUT /api/v1/admin/benchmark-baselines/{agentKey}/suites/{suiteVersionId}` | 已完成的 `runId`，匹配路径中的 Agent 与评测集 | 当前基线和审计记录 |
 | `GET /api/v1/admin/benchmark-comparisons` | `baselineRunId`、`candidateRunId`、可选差异类型及分页游标 | 可比性、条件差异、汇总和逐例改善、退化、持平或不可比结果 |
 
-逐例判定为 `PASSED`、`FAILED`、`INFRA_ERROR`、`PENDING_REVIEW` 或 `NOT_RUN`。报告按可判定用例计算通过率，按总用例计算覆盖率。复核只接受待复核的记录，完成后的判定作为历史证据。首期对照论文 Agent 的两个发布版本，固定同一评测集版本及其语料、评分和执行条件。条件或有效覆盖有差异时返回差异详情，汇总通过率变化仅对可比运行提供。
+逐例判定为 `PASSED`、`FAILED`、`INFRA_ERROR`、`PENDING_REVIEW` 或 `NOT_RUN`。通过率为通过数除以可判定数，覆盖率为可判定数除以总用例数。可判定数包含通过、未达标两类。复核只接受待复核的记录，完成后的判定作为历史证据。首期常规回归对照在同一评测集版本、语料、评分和执行条件下比较论文 Agent 的两个发布版本。条件或可判定用例集合有差异时返回差异详情，汇总通过率变化仅对可比运行提供。
 
 ## Benchmark 图表数据
 
 | 图表 | 数据接口 | 字段 |
 | --- | --- | --- |
 | 历史趋势 | `GET /api/v1/admin/benchmark-metrics/trend`，传 `agentKey`、`suiteVersionId`、时间范围与可选分页游标 | 每个已完成运行的 `runId`、`completedAt`、`agentReleaseId`、`passRate`、`coverageRate`、可判定数、总数与评测条件分组标识。按完成时间排序。 |
-| 运行结果分布 | 运行报告接口 | `outcomeCounts` 按全部逐例判定统计，使用与汇总一致的分母。 |
+| 运行结果分布 | 运行报告接口 | `outcomeCounts` 按五类逐例状态统计，合计等于同一报告的用例总数。 |
 | 回归差异 | 版本对照接口 | `diffCounts` 包含改善、退化、持平、不可比总数，按整个对照计算。逐例分页和差异筛选不会改变总数。 |
 
 比例使用 `0` 到 `1`。分母为零时比例返回 `null`。趋势中评测条件分组不同的运行由前端分开呈现。三个接口沿用 Benchmark 管理权限。
@@ -186,17 +189,19 @@ X-CSRF-TOKEN: <token>
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `PUT /api/v1/messages/{id}/feedback` | `rating: up` 或 `rating: down`，可附 `reason` | 本人当前评价，重复提交更新原记录 |
+| `PUT /api/v1/workspaces/{id}/feedback/{messageId}` | `deviceId`、`clientOpId`、本机回答 ID 对应的 `agentReleaseId` 和语料修订、`rating`、确认共享的可选原因及证据 | 当前评价及同步确认，以账号和回答归属去重 |
 | `GET /api/v1/admin/feedback` | 分页及审核状态 | 可审核反馈及授权范围内的证据 |
 | `POST /api/v1/admin/feedback/{id}/benchmark-case` | 脱敏后的输入、来源与验收条件 | 待审核用例及版本 ID |
+
+React 通过本机 Host 保存和更新评价，Host 在原账户的同步队列中记录评价及用户确认分享的范围。用户可以只提交评价和版本信息。客户端在共享原因或证据前展示将发送的内容。云端以工作空间和回答标识定位当前评价，提交重试按设备及 `clientOpId` 去重。管理员只可读取许可范围内的证据。
 
 ## RSI 实验与 Agent 版本采用
 
 | 方法与路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `POST /api/v1/admin/rsi-experiments` | 基线、训练集、验证集、独立测试集、预算 | 实验 ID 和状态 |
+| `POST /api/v1/admin/rsi-experiments` | 基线发布 ID、固定的训练集、验证集、独立测试集版本、允许改动的范围及预算 | 实验 ID 和状态。逻辑用例 ID 跨集合重复时拒绝创建并指出重复项 |
 | `GET /api/v1/admin/rsi-experiments` | 分页及实验状态 | 实验记录、当前轮次和状态 |
 | `GET /api/v1/admin/rsi-experiments/{id}` | 实验 ID | 迭代记录、候选差异及独立测试结果 |
-| `PUT /api/v1/admin/agents/{agentKey}/active-release` | 通过发布检查的 `releaseId` 及理由 | 新会话生效的 Agent 版本及操作记录，用于采用或回退 |
+| `PUT /api/v1/admin/agents/{agentKey}/active-release` | 通过发布检查的 `releaseId` 及理由 | 新会话的签名发布版本及操作记录，客户端刷新并完成验签后生效 |
 
-Agent 内部调用及运行时行为见[服务设计](../../design.md#网页和服务接口)。整体验收后，将本章归并至 `openspec/development/agent-access/api.md`，并按验收通过的实现更新端口与接口契约。
+Agent 内部调用及运行时行为见[服务设计](../../design.md#本机和云端接口)。整体验收后，将本章归并至 `openspec/development/agent-access/api.md`，并按验收通过的实现更新端口与接口契约。

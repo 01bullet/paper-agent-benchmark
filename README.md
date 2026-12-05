@@ -1,22 +1,24 @@
 # Paper Agent Benchmark
 
-Paper Agent Benchmark 是一个面向论文研究的 Agent 服务、评测与进化平台项目。研究人员可以在网页上用 Agent 阅读论文、核对引用和处理资料，管理员可以运行可复跑的 Benchmark，检查回答质量和任务完成情况。
+Paper Agent Benchmark 是一个面向论文研究的 Agent 服务、评测与进化平台项目。研究人员可以在 Windows 桌面客户端或 Linux 的本机 DSH Web 中用 Agent 阅读论文、核对引用和处理资料，管理员可以运行可复跑的 Benchmark，检查回答质量和任务完成情况。
 
 平台计划通过 **RSI（Recursive Self-Improvement，递归自我改进）** 推动论文 Agent 持续进化。用户遇到的真实失败可以转成评测用例，用于离线改进提示词和 Skill，再通过独立测试确认改动是否值得上线。
 
-**项目状态**　首期需求、架构和接口设计已完成，应用功能处于计划阶段。
+**项目状态**　首期需求、架构和接口处于设计阶段，桌面插件方案待实机验证。
 
 ## 论文研究工作空间
 
-每位用户在自己的工作空间与论文 Agent 交互。会话、上传资料和任务产物按用户隔离。
+每位用户在自己的工作空间与论文 Agent 交互。会话、本机资料和任务产物按账户隔离。完整运行历史保存在设备，获准的记录与用户选中的文件可同步到云端。
 
 - **读论文与核对引用。** 可以询问一篇论文的结论、实验条件或局限，也可以对照几篇论文的实验设置。回答附带可定位的章节、页码或图表引用，证据不足时会明确指出。
-- **处理资料与生成文档。** 可以上传研究材料，选择知识库中的论文，提交生成阅读卡、文献对照表、论文提纲或章节草稿的任务。任务状态可查询，完成后可下载产物。
-- **评价回答。** 用户可以点赞或点踩，并说明原因。反馈关联当时的回答、Agent 版本和知识库修订，方便定位问题。
+- **处理资料与生成文档。** 可以导入研究材料，选择知识库中的论文，提交生成阅读卡、文献对照表、论文提纲或章节草稿的任务。任务状态可查询，完成后可在本机打开或另存产物。
+- **评价回答。** 用户可以在本机点赞或点踩。同步的评价关联回答、Agent 版本和知识库修订，用户可另行确认共享原因和证据。
 
 首个知识库是持续维护的 TransferAttack Wiki。每次会话或独立任务选择一个知识库并固定修订。知识库增加论文或调整章节后，历史引用仍指向原来的材料。[TransferAttack Wiki](https://github.com/vjp2964ztn-cyber/transferattack-wiki)
 
 ## Benchmark 维护台
+
+管理员从 DSH 原生侧栏打开 Benchmark 插件面板。面板沿用 DSH 的共享组件、明暗主题和页面布局。
 
 管理员可以从知识库或经审核的用户反馈创建评测用例。问答用例检查参考要点与引用，执行用例检查任务结果和产物内容。审核通过的用例可发布成版本化评测集，供后续运行和复跑。
 
@@ -29,9 +31,9 @@ Paper Agent Benchmark 是一个面向论文研究的 Agent 服务、评测与进
 
 ## Agent 进化与 RSI
 
-Agent 进化从具体的失误入手，例如引用错了实验表格、证据不足时给出过强结论，或生成的文档缺少必要内容。RSI 让每一轮评测选出的版本成为下一轮改进的起点。首期从 DSH 的提示词和 Skill 入手，参考 ARSI 的 WikiSkill 策略。[ARSI](https://github.com/ARSI-LAB/ARSI)
+Agent 进化从具体的失误入手，例如引用错了实验表格、证据不足时给出过强结论，或生成的文档缺少必要内容。RSI 让每一轮评测选出的版本成为下一轮改进的起点。首期从 DSH 的论文 Skill 入手，提示词由实验范围明确授权后纳入，参考 ARSI 的 WikiSkill 策略。[ARSI](https://github.com/ARSI-LAB/ARSI)
 
-1. **收集失败。** 用户发现 Agent 引错了实验表格，点踩并说明原因。管理员审核、脱敏后，把问题、正确的原文位置和评分条件整理成可复跑的用例。
+1. **收集失败。** 用户发现 Agent 引错了实验表格，点踩并选择共享原因和证据。管理员审核、脱敏后，把问题、正确的原文位置和评分条件整理成可复跑的用例。
 2. **生成候选。** 当前版本在训练用例上运行。优化器根据失败证据修改获准的提示词或 Skill，例如要求对照实验条件后再引用表格。
 3. **进行验证。** Benchmark 在固定验证集上比较当前版本和候选。满足改进条件的候选进入下一轮。结果持平、退化或不可比时沿用当前版本。
 4. **复测并发布。** 实验结束后，用独立测试集对照初始基线和最终候选。管理员根据逐例报告决定是否上线，并可回退到上一版本。
@@ -42,16 +44,16 @@ Agent 进化从具体的失误入手，例如引用错了实验表格、证据�
 
 | 部分 | 技术与职责 |
 | --- | --- |
-| Web | Vue 3 和 Element Plus 提供工作空间与维护台，Apache ECharts 展示评测图表。 |
-| Benchmark 平台 | Spring Boot 负责权限、知识库、评测和报告。MySQL 8.4 保存业务记录，Redis 用于缓存与通知，S3 兼容对象存储保存文件和评测证据。 |
-| 论文 Agent | 基于 DeepSeek Harness（DSH），作为独立 Spring Cloud 微服务部署，通过 Nacos 注册和发现，按版本化接口接入平台。 |
-| 离线评测与 RSI | 评测执行器运行用例并收集证据。RSI 执行器生成候选并提交评测。两者使用各自的执行资源，与在线会话隔离。 |
+| 客户端 | Windows 使用本地桌面宿主，Linux 使用本机 DSH Web。React 与 DSH 共享组件组成插件界面，ECharts 绘制评测图表。Windows 原型使用社区版 DSH Desktop Next，独立 Electron 备选沿用同一 DSH Web 插件。 |
+| Benchmark 平台 | Spring Boot 负责权限、知识库、评测和报告。MySQL 8.4 保存业务记录，Redis 用于缓存与通知，S3 兼容对象存储保存获准同步的文件和评测证据。 |
+| 论文 Agent | 问答和文件任务由用户设备上的 DSH 执行，客户端用 SQLite 保存任务及同步记录。独立 Java Spring Cloud 微服务经 Nacos 接入平台，管理能力、版本与隔离评测。 |
+| 离线评测与 RSI | 评测执行器运行用例并收集证据。RSI 执行器生成候选并提交评测。两者使用各自的执行资源，与用户设备的论文任务隔离。 |
 
 平台与论文 Agent 各自采用 Maven 多模块工程，支持独立构建和部署。论文 Agent 启停或版本变更时，平台仍可提供历史查询和评测管理。
 
 ## 首期交付
 
-首期围绕一个论文 Agent 和 TransferAttack Wiki 展开，计划服务约 100 名用户。交付验证覆盖网页问答、上传和文档产出，以及从评测集发布、版本对照到一次完整的 RSI 进化实验。联调会用论文 Agent 的两个发布版本、多个评测集和第二份测试语料，验证历史复跑、知识库切换及 Agent 独立启停。
+首期围绕一个论文 Agent 和 TransferAttack Wiki 展开，计划服务约 100 名用户。交付验证覆盖两端本机问答、资料导入、文档产出和授权同步，以及从评测集发布、版本对照到一次完整的 RSI 进化实验。联调会用论文 Agent 的两个发布版本、多个评测集和第二份测试语料，验证历史复跑、知识库切换及 Agent 独立启停。
 
 ## 展望
 
@@ -64,7 +66,7 @@ Agent 进化从具体的失误入手，例如引用错了实验表格、证据�
 - [需求与验收目标](openspec/changes/paper-agent-benchmark-platform/proposal.md)
 - [系统架构与仓库目录](openspec/changes/paper-agent-benchmark-platform/architecture.md)
 - [详细设计](openspec/changes/paper-agent-benchmark-platform/design.md)
-- [Web API 与开发端口](openspec/changes/paper-agent-benchmark-platform/development/agent-access/api.md)
+- [本机与云端 API、开发端口](openspec/changes/paper-agent-benchmark-platform/development/agent-access/api.md)
 
 ### 项目开发规范
 
