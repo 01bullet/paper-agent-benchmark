@@ -65,3 +65,9 @@ Agent 进化从具体的失误入手，例如引用错了实验表格、证据�
 - [系统架构与仓库目录](openspec/changes/paper-agent-benchmark-platform/architecture.md)
 - [详细设计](openspec/changes/paper-agent-benchmark-platform/design.md)
 - [Web API 与开发端口](openspec/changes/paper-agent-benchmark-platform/development/agent-access/api.md)
+
+### 项目开发规范
+
+- 仓库级开发约定与验证要求。[AGENTS.md](AGENTS.md)
+- Git 分支、提交、代码评审和交付约定。[软件工程规范](.agents/skills/software-standards/SKILL.md)
+- 从 OpenSpec 大需求拆分到 Spec Kit 实施、验收和归并的流程。[开发工作流](.agents/skills/software-standards/references/workflow.md)
