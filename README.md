@@ -18,10 +18,10 @@ Paper Agent Benchmark 是一个 **给 Agent 出题、找出缺陷、自动提出
 
 ### RSI 的迭代公式
 
-用 $H_t$ 表示第 $t$ 轮的论文 Agent 版本，$E_t^{\mathrm{train}}$ 表示该版本做训练题后产生的授权证据，$M_t$ 是提议时可用的 WikiSkill Memory，$\mathcal{A}$ 是 Target 允许修改的 Prompt 和 Skill 范围。ARSI 的 Proposer（提议器）据此生成候选 $\widehat H_t$。
+用 $H_t$ 表示第 $t$ 轮的论文 Agent 版本。获准使用的训练证据 $E_t^{\mathrm{train}}$ 来自该版本在训练集上的运行，WikiSkill Memory $M_t$ 提供提议时可用的经验。Target 定义可修改的 Prompt 和 Skill 范围 $\mathcal{A}$。ARSI 的提议器 $P$ 据此生成候选 $\widehat H_t$。
 
 $$
-\widehat H_t = \operatorname{Propose}\!\left(H_t, E_t^{\mathrm{train}}, M_t \mid \mathcal{A}\right)
+\widehat H_t = P(H_t, E_t^{\mathrm{train}}, M_t \mid \mathcal{A})
 $$
 
 令 $S_{\mathrm{val}}$ 为固定验证集上的通过率。候选与当前版本的评测结果可比，且候选满足回归约束时，记 $G_t=1$。通过率严格提高的候选才会成为下一轮的起点。
@@ -53,7 +53,44 @@ $$
 - **普通用户**在 Windows 的 DSH 桌面客户端或 Linux 的本机 DSH Web 打开论文工作空间。问答、资料处理和草稿生成由设备上的 DSH 执行。会话和文件按账户隔离，获准的记录或用户选中的文件可以同步。
 - **管理员**从同一个 DSH 侧栏打开 Benchmark 插件，管理用例、评测集、运行和报告，审核反馈并发起 RSI 实验。维护台可以按 Agent 查看它在不同评测集上的表现，也可以按评测集对照同一 Agent 的多个版本。图表用 ECharts 展示通过率、覆盖率和版本差异。
 
-## DSH 插件和 Java 微服务各做什么
+## 总体架构
+
+~~~mermaid
+flowchart TB
+    subgraph Device["用户设备 · Windows DSH 桌面 / Linux 本机 DSH Web"]
+        UI["DSH 插件 · React / ECharts<br/>论文工作空间 / Benchmark 面板"]
+        Host["DSH Host 插件"]
+        Local["本机 DSH · 论文问答与文件任务"]
+        LocalData[("SQLite · 会话 · 文件")]
+        UI -->|"本机认证接口"| Host
+        Host --> Local
+        Local --> LocalData
+    end
+
+    subgraph Cloud["云端 · Java Spring Cloud 微服务与评测进程"]
+        Platform["Spring Boot Benchmark 平台<br/>Spring Security · 账号与权限"]
+        Agent["Spring Boot 论文 Agent 微服务<br/>能力、版本与评测调度"]
+        Nacos["Nacos · 注册与发现"]
+        Data[("MySQL · Redis · 对象存储")]
+        Bench["Benchmark 评测执行器"]
+        RSI["ARSI RSI 执行器"]
+        Eval["隔离 DSH · 云端用例执行"]
+        Platform --> Data
+        Platform -.->|"发现服务"| Nacos
+        Agent -.->|"注册服务"| Nacos
+        Platform -->|"版本化内部 API"| Agent
+        Platform <-->|"评测清单与报告"| Bench
+        Platform -->|"实验配置"| RSI
+        RSI -->|"提交 Prompt / Skill 候选"| Bench
+        Bench -->|"提交评测用例"| Agent
+        Agent --> Eval
+    end
+
+    Host -->|"HTTPS · 登录、授权同步与维护台"| Platform
+    Wiki["TransferAttack Wiki"] -->|"导入固定语料修订"| Platform
+~~~
+
+客户端通过 HTTPS 访问 Spring Boot 平台，管理员接口由 Spring Security 校验角色。Nacos 和 Agent 评测接口位于云端内部服务网络。普通用户的论文问答与文件任务由本机 DSH 执行。
 
 | 部分 | 职责 |
 | --- | --- |
