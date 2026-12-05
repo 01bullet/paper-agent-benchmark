@@ -20,4 +20,4 @@ node wiki/bootstrap.mjs ../transferattack-wiki
 
 ## 与 ARSI WikiSkill 的关系
 
-论文 Agent 和 Benchmark 使用固定修订的论文、章节和引用证据。RSI 实验在评测集版本中记录同一语料标识及修订，复跑时按该版本取证。WikiSkill 的 Memory 保存在各自的实验工作目录，从已获准的训练证据提炼经验。候选的改动范围由 Target 指定在 AgentBundle 的 `SKILL.md`，论文知识库以只读输入提供。[ARSI 接入说明](../workers/rsi/README.md)
+论文 Agent 和 Benchmark 使用固定修订的论文、章节和引用证据。RSI 实验在评测集版本中记录同一语料标识及修订，复跑时按该版本取证。WikiSkill 的 Memory 保存在各自的实验工作目录，从已获准的训练证据提炼经验。Target 管理 AgentBundle 中允许修改的候选资源。论文知识库以只读输入提供。[ARSI 接入说明](../workers/rsi/README.md)

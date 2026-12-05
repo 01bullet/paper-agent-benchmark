@@ -10,7 +10,7 @@ Paper Agent Benchmark 是一个 **给 Agent 出题、找出缺陷、自动提出
 
 1. **从知识库出题。** 管理员审核反馈，核对论文原文，把这次失败整理成一道可复跑的题。题目记录问题、参考要点、引用位置和通过条件。首个题库来源是 TransferAttack Wiki 的固定修订。其他题也可以要求 Agent 交付阅读卡或文献对照表，再按产物要求判分。[本机知识库](wiki/README.md)
 2. **让当前版本做题。** Benchmark 用固定的语料、题目和评分规则运行 Agent，记录答案、引用、任务结果和可核查的执行证据。逐题报告会指出哪项没达标，例如表号对了，实验条件却对不上。环境故障单独记录。
-3. **根据失败改 Skill。** RSI（Recursive Self-Improvement，递归自我改进）参考 ARSI 的 WikiSkill 流程。优化 Agent 根据获准的训练证据，在独立候选版本中提出改动，例如在引用核对 Skill 中加入“先匹配实验条件，再引用表格”。首期改动集中在论文 Skill。以后可以评估是否把获准的提示词或工具配置纳入改动范围。[ARSI 接入说明](workers/rsi/README.md)
+3. **根据失败改 Prompt 或 Skill。** RSI（Recursive Self-Improvement，递归自我改进）参考 ARSI 的 WikiSkill 流程。优化 Agent 在候选版本里调整论文 Agent 的行为 Prompt 或 Skill，例如在 Prompt 里要求交代缺失证据，或在引用核对 Skill 里加入“先匹配实验条件，再引用表格”。这可以调整已有工具怎么用。工具代码由团队评审和发布。[首期优化范围](openspec/changes/paper-agent-benchmark-platform/design.md#首期优化范围)
 4. **拿固定验证集挑版本。** 每轮让当前版本和候选在同一组验证题上比较。达到改进条件的候选成为下一轮起点。持平、退化或结果不可比时，沿用当前版本。
 5. **用独立测试集验收。** 实验最后让初始基线和最终候选做另一批题，检查改进能否延伸到新问题。管理员根据逐题报告决定是否为新会话启用候选，也可以回退版本。
 

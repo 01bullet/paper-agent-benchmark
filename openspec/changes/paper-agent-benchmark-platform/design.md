@@ -106,7 +106,7 @@ React 插件经本机 Host 的账号桥接读取 `GET /api/v1/me`。根据当前
 ### 用户工作空间和运行边界
 
 - 用户通过本机文件选择或导入页把受支持文件复制到工作空间，由本机 Host 检查类型、长度、路径归属和摘要。任务只接受本机内部文件 ID，读取受控输入副本与只读语料，写入本次任务独立目录。工具拒绝目录逃逸、链接和 Windows 重解析点等会越过工作空间的输入或产物。
-- Windows 和 Linux 共用论文专用 DSH profile，显式加载 `AGENTS.md`、`.dsh/cordis.patch.yml` 和已发布 Skills。本机 DSH 运行器以普通用户启动，只启用论文检索、读取授权副本及生成指定产物的类型化工具。用户文本经 SDK 的普通 prompt 入口提交。初期从工作空间读写和预定义文档处理开始。通用 shell、任意网络和运行时插件安装不开放给论文任务。进程与 Host 分离，任务超时或取消后终止并确认退出。
+- Windows 和 Linux 共用论文专用 DSH profile，显式加载 `AGENTS.md`、`.dsh/cordis.patch.yml`、已发布的行为 Prompt 和 Skills。本机 DSH 运行器以普通用户启动，只启用论文检索、读取授权副本及生成指定产物的类型化工具。用户文本经 SDK 的普通 prompt 入口提交。初期从工作空间读写和预定义文档处理开始。通用 shell、任意网络和运行时插件安装不开放给论文任务。进程与 Host 分离，任务超时或取消后终止并确认退出。
 - DSH Windows ACL 沙箱报告 `partial`，上游注明读取仍可能不受限。客户端需对两个应用账户验证 Host 与工具层的文件授权，按账户和设备保存独立 SQLite、文件目录及 DSH home。涉及系统权限的边界用 OS 用户和目录权限，应用账户隔离的验收覆盖切换账户和其他账户的资源请求。权限无法建立时拒绝相应操作。云端评测延续容器的文件、网络及资源隔离。[DSH sandbox-local](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/sandbox/sandbox-local/README.md) · [DSH SAFETY](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/SAFETY.md)
 - DSH Host 插件以宿主权限运行。只装载项目审核并锁定的插件包。项目 profile 关闭 `session-log-deepseek` 及非必要遥测和反馈上传路径。本机模型推理可以调用配置授权的模型端点，提交前展示模型将接收哪些材料。项目的点赞、点踩使用自己的最小反馈接口，显式预览将共享的正文或片段。[DSH 插件管理](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/boot/plugin-manager/README.md) · [DSH 内置反馈](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/client/ui-message-feedback/README.md)
 
@@ -159,7 +159,17 @@ DSH React 插件通过已认证的本机 Host 桥接访问工作空间、任务�
 
 以下实现核对基于本地 ARSI 提交 `25905ecc6af6`。
 
-首期选用 TransferAttack Wiki 的固定 OKF 修订作为论文证据源。Benchmark 评测清单记录语料修订，WikiSkill Memory 从获准的训练证据提炼经验，保存在实验目录。Target 的写入范围限定在 Bundle 的候选 Skill。[语料与实验目录](../../../wiki/README.md#与-arsi-wikiskill-的关系)
+首期选用 TransferAttack Wiki 的固定 OKF 修订作为论文证据源。Benchmark 评测清单记录语料修订，WikiSkill Memory 从获准的训练证据提炼经验，保存在实验目录。[语料与实验目录](../../../wiki/README.md#与-arsi-wikiskill-的关系)
+
+#### 首期优化范围
+
+| 对象 | 候选允许的改动 |
+| --- | --- |
+| 论文 Agent 的行为 Prompt | 修改独立的 Markdown 文件 `plugins/paper-instructions/prompts/paper-behavior.md`，例如要求在证据不足时明确说明缺失的实验条件。该文件由 DSH 加载到被测 Agent 的系统提示词。 |
+| 论文 Skill | 在指定 Skill 目录新增、修改或删除 `SKILL.md`，例如要求先查原表，再核对实验条件，最后生成引用。 |
+| 工具、权限与加载配置 | 工具实现、插件入口、依赖、权限规则和加载配置由工程变更管理，RSI Target 拒绝修改。DSH 在候选运行中使用固定的工具版本与权限。 |
+
+一场实验可选择 Prompt、Skill 或两者作为改动范围。行为 Prompt 和 Skill 可以改变已有工具的选择、调用顺序和结果检查方式。工具缺失或实现有缺陷时，团队走正常开发、评审和发布流程，再将新版本登记为评测基线。`AGENTS.md` 和平台权限规则由维护者管理，独立于候选行为 Prompt。
 
 #### ARSI 如何改变被测 Agent
 
@@ -175,7 +185,7 @@ DSH React 插件通过已认证的本机 Host 桥接访问工作空间、任务�
 #### 首期接入方式
 
 1. **把点踩变成训练任务。** 维护者从错误引用等反馈中提炼可复跑的问题、论文证据、预期和评分条件，经审核后进入训练集。每次实验冻结相互独立的训练集、验证集、独立测试集及各自的论文修订，以逻辑用例 ID 校验三组用例互斥。优化 Agent、Memory 和 Reflection 只读取授权的训练证据。按用例归属和证据权限分别校验，验证与独立测试的样本、原始输出和评分细节保留在评测侧。
-2. **运行 WikiSkill 式循环。** 从实验指定的已登记基线发布快照初始化离线父版本。首个实验目标选引用和阅读流程相关的 Skill，其他提示词按明确的 Target 配置启用。每轮运行训练、生成候选、检查差异、执行同条件验证并记录选择理由。改进且满足防退化条件的候选成为下一轮父版本。持平、退化、结果不可比较或无有效改动时保留父版本。耗尽轮次、评测次数或时间预算后返回当前最优的有效版本。每轮保存父版本、候选、差异、证据、实际模型、验证结果及 Memory 版本。Reflection 可以单独启用，修订限于优化器资源，记录其版本及使用它的后续调用。
+2. **运行 WikiSkill 式循环。** 从实验指定的已登记基线发布快照初始化离线父版本。实验通过 Target 校验获准的行为 Prompt 和 Skill 路径。项目为 WikiSkill 的 Proposer 提供自己的提议指令，根据训练证据选择改行为 Prompt 或 Skill。上游默认指令只提议 Skill 改动，因此首期同时配置 Target 和提议指令，并验证纯 Prompt 候选可以生成且在 DSH 实际生效。每轮运行训练、生成候选、检查差异、执行同条件验证并记录选择理由。改进且满足防退化条件的候选成为下一轮父版本。持平、退化、结果不可比较或无有效改动时保留父版本。耗尽轮次、评测次数或时间预算后返回当前最优的有效版本。每轮保存父版本、候选、差异、证据、实际模型、验证结果及 Memory 版本。Reflection 可以单独启用，修订限于优化器资源，记录其版本及使用它的后续调用。[上游默认提议指令](https://github.com/ARSI-LAB/ARSI/blob/25905ecc6af69b17549a7cf0f6956fc380d621fd/src/policies/wikiskill/proposer.md)
 3. **对照并交付候选。** 为最终验证预留评测预算，在冻结的独立测试集上运行初始基线和最终候选，展示问答、引用和产物等逐例结果。独立测试中断时，报告标明验证未完成。维护者确认后，通过 Agent 微服务发布新签名清单或指回上一版本。客户端刷新后检查兼容性并按实际加载版本执行新会话。历史会话和评测记录保留原版本。
 4. **验证集成契约。** 优先验证 ARSI 自定义 Evaluator 能否调用本项目 Benchmark 执行器，并将候选版本、用例、状态和逐例证据映射到 Measurement。也验证离线候选与客户端使用同一版 AgentBundle、论文工具行为和语料契约。记录 OS、模型与运行 profile 的差异。若评测接入契约无法满足这些条件，则沿用论文 Benchmark 的 Evaluator，通过独立的实验执行器实现上述 WikiSkill 循环。Spring Boot 云端平台负责发起实验和保存结果，实验执行器管理候选与轮次。
 

@@ -204,4 +204,6 @@ React 通过本机 Host 保存和更新评价，Host 在原账户的同步队列
 | `GET /api/v1/admin/rsi-experiments/{id}` | 实验 ID | 迭代记录、候选差异及独立测试结果 |
 | `PUT /api/v1/admin/agents/{agentKey}/active-release` | 通过发布检查的 `releaseId` 及理由 | 新会话的签名发布版本及操作记录，客户端刷新并完成验签后生效 |
 
+创建实验时，改动范围限于 Target 授权的论文 Agent 行为 Prompt 和指定 Skill，可选择其中一类或两类。候选差异随迭代记录查询。[首期优化范围](../../design.md#首期优化范围)
+
 Agent 内部调用及运行时行为见[服务设计](../../design.md#本机和云端接口)。整体验收后，将本章归并至 `openspec/development/agent-access/api.md`，并按验收通过的实现更新端口与接口契约。
