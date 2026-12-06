@@ -55,6 +55,13 @@ $$
 
 ## 总体架构
 
+可视化图（交互式 HTML，明暗双主题，可导出 SVG/PNG/WebM）：
+
+- [目标架构图](docs/diagrams/architecture.html) —— 端到端打通后的目标形态，标注设备侧、云端与云端隔离端，提供「数据怎么流」等视角切换。
+- [数据流转泳道图](docs/diagrams/workflow.html) —— 按设备侧 / 云端平台 / 云端隔离端三条泳道展示出题、作答、判分、改进、发布的完整闭环。
+
+下面用 Mermaid 给出等价的文字版结构，便于在不支持交互 HTML 的环境阅读。
+
 ~~~mermaid
 flowchart TB
     subgraph Device["用户设备 · Windows DSH 桌面 / Linux 本机 DSH Web"]

@@ -20,3 +20,7 @@ __pycache__/
 *.log
 *.tmp
 *.swp
+
+# Local tool state and generated artifacts (never commit)
+/.archify/
+/.dsh-meow/
