@@ -55,10 +55,19 @@ $$
 
 ## 总体架构
 
-可视化图（交互式 HTML，明暗双主题，可导出 SVG/PNG/WebM）：
+可视化图：下面直接嵌入静态预览，打开 README 即可看到；点击图片可进入交互式 HTML（明暗双主题，可导出 SVG/PNG/WebM）。
 
-- [目标架构图](docs/diagrams/architecture.html) —— 端到端打通后的目标形态，标注设备侧、云端与云端隔离端，提供「数据怎么流」等视角切换。
-- [数据流转泳道图](docs/diagrams/workflow.html) —— 按设备侧 / 云端平台 / 云端隔离端三条泳道展示出题、作答、判分、改进、发布的完整闭环。
+### 目标架构图
+
+[![目标架构图预览](docs/diagrams/architecture.png)](docs/diagrams/architecture.html)
+
+端到端打通后的目标形态，标注设备侧、云端与云端隔离端，提供「数据怎么流」等视角切换。
+
+### 数据流转泳道图
+
+[![数据流转泳道图预览](docs/diagrams/workflow.png)](docs/diagrams/workflow.html)
+
+按设备侧 / 云端平台 / 云端隔离端三条泳道展示出题、作答、判分、改进、发布的完整闭环。
 
 下面用 Mermaid 给出等价的文字版结构，便于在不支持交互 HTML 的环境阅读。
 
