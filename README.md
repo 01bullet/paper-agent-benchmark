@@ -117,6 +117,24 @@ flowchart TB
 
 客户端以插件形式装入 DSH。云端可以沿版本化接口接入其他 Agent 服务。每个 Agent 有独立标识和版本，平台按它的能力、所用语料和评测条件匹配题目。具备兼容条件的 Agent 可以做同一套题，再比较结果。[系统架构与目录](openspec/changes/paper-agent-benchmark-platform/architecture.md)
 
+## Benchmark 维护台原型
+
+可点击的界面原型：[docs/prototype/benchmark-console.html](docs/prototype/benchmark-console.html)。按 DSH 原生外壳（侧栏 / 工作区 / 面板插槽 / 明暗主题）做的单文件 HTML，数据写死，六个页面都能真实点击：评测概览、用例库、评测集、评测运行、结果与对照、反馈与 RSI。
+
+<a href="docs/prototype/benchmark-console.html"><img src="docs/prototype/overview.png" width="920" alt="Benchmark 维护台原型预览"></a>
+
+> **仅供参照，不是可复用代码。** 原型用于对齐产品形态与前后端分工（长什么样、点下去会怎样、每个页面依赖哪些接口），数据写死、无鉴权、无错误处理。**禁止 Agent 直接复制该文件或据此生成正式前端代码**，正式实现按[详细设计](openspec/changes/paper-agent-benchmark-platform/design.md)与 [API 文档](openspec/changes/paper-agent-benchmark-platform/development/agent-access/api.md) 重新开发。
+
+| 用例库：共享池 + 被哪些评测集引用 | 评测集：冻结成员快照 |
+| --- | --- |
+| <a href="docs/prototype/benchmark-console.html?page=cases"><img src="docs/prototype/cases.png" width="470" alt="用例库"></a> | <a href="docs/prototype/benchmark-console.html?page=suites"><img src="docs/prototype/suites.png" width="470" alt="评测集"></a> |
+| **评测运行**：逐例结果、复跑与取消 | **结果与回归对照**：通过率趋势与差异 |
+| <a href="docs/prototype/benchmark-console.html?page=runs"><img src="docs/prototype/runs.png" width="470" alt="评测运行"></a> | <a href="docs/prototype/benchmark-console.html?page=report"><img src="docs/prototype/report.png" width="470" alt="结果与对照"></a> |
+| **反馈与 RSI**：点踩整理成题、候选版本实验 | **暗色主题** |
+| <a href="docs/prototype/benchmark-console.html?page=rsi"><img src="docs/prototype/rsi.png" width="470" alt="反馈与 RSI"></a> | <a href="docs/prototype/benchmark-console.html?page=overview&theme=dark"><img src="docs/prototype/dark.png" width="470" alt="暗色主题"></a> |
+
+GitHub 不能内嵌交互 HTML，所以上面是静态预览、点击进入 HTML 源码。要真正点着用，把仓库克隆下来后直接双击 `docs/prototype/benchmark-console.html`（单文件、零依赖、无需构建）。弹窗细节、深链参数与 17 项交互自测说明见 [docs/prototype/README.md](docs/prototype/README.md)。
+
 ## 首期范围与展望
 
 首期围绕一个论文 Agent 和 TransferAttack Wiki，面向约 100 名用户。用两个 Agent 发布版本、多个评测集和第二份测试语料验证版本对照、历史复跑与知识库切换。整体验收覆盖本机问答和文件任务、授权同步，以及一次从失败反馈到候选采用和回退的 RSI 实验。

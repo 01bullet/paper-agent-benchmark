@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper Agent Benchmark · 维护台原型（仅供参照，非交付代码）</title>
+<!--
+  ⚠ 仅供参照 / REFERENCE ONLY
+  这是给人评审产品形态的界面原型：数据写死、无鉴权、无错误处理、无 i18n。
+  禁止 Agent 直接复制本文件、或据此生成正式前端代码。
+  正式实现以 openspec/changes/paper-agent-benchmark-platform/design.md 与 api.md 为准，重新开发。
+-->
+<style>
+:root{
+  --bg:#ffffff;--bg-sidebar:#fbfbfc;--bg-subtle:#f6f7f9;--bg-hover:#f1f2f4;--bg-raise:#ffffff;
+  --fg:#1b1b1f;--fg-2:#565a61;--fg-3:#8b8f96;--fg-4:#a8acb2;
+  --border:#e7e9ec;--border-2:#d9dce1;
+  --accent:#4d6bfe;--accent-weak:rgba(77,107,254,.10);--accent-weak-2:rgba(77,107,254,.18);
+  --ok:#16a34a;--ok-weak:rgba(22,163,74,.10);
+  --bad:#dc2626;--bad-weak:rgba(220,38,38,.10);
+  --warn:#d97706;--warn-weak:rgba(217,119,6,.12);
+  --violet:#7c3aed;--violet-weak:rgba(124,58,237,.10);
+  --radius:10px;--radius-lg:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+  --shadow-sm:0 1px 2px rgba(16,24,40,.06);
+}
+[data-theme="dark"]{
+  --bg:#161719;--bg-sidebar:#111214;--bg-subtle:#1c1e21;--bg-hover:#232529;--bg-raise:#1b1d20;
+  --fg:#e8eaed;--fg-2:#a9adb4;--fg-3:#7d828a;--fg-4:#63686f;
+  --border:#2a2d31;--border-2:#3a3e44;
+  --accent:#7f95ff;--accent-weak:rgba(127,149,255,.14);--accent-weak-2:rgba(127,149,255,.22);
+  --ok:#4ade80;--ok-weak:rgba(74,222,128,.12);
+  --bad:#f87171;--bad-weak:rgba(248,113,113,.12);
+  --warn:#fbbf24;--warn-weak:rgba(251,191,36,.14);
+  --violet:#a78bfa;--violet-weak:rgba(167,139,250,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.45);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.app{display:flex;height:100vh;overflow:hidden}
+/* ---------- 侧栏（DSH 原生外壳） ---------- */
+.sb{width:268px;flex:0 0 268px;background:var(--bg-sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 10px 8px}
+.sb-brand{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font-weight:600;font-size:14px;letter-spacing:.2px}
+.sb-brand .dot{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,var(--accent),#8ea2ff);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.sb-new{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;background:var(--bg-raise);border:1px solid var(--border);border-radius:var(--radius);color:var(--fg-2);font-size:13px;box-shadow:var(--shadow-sm);margin-bottom:10px}
+.sb-new:hover{background:var(--bg-hover);color:var(--fg)}
+.sb-nav{display:flex;flex-direction:column;gap:1px;margin-bottom:14px}
+.sb-nav button{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;color:var(--fg-2);font-size:13px;text-align:left;width:100%}
+.sb-nav button:hover{background:var(--bg-hover);color:var(--fg)}
+.sb-nav .ic{width:16px;text-align:center;color:var(--fg-3);font-size:13px}
+.sb-sec{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;color:var(--fg-3);font-size:12px;font-weight:500}
+.sb-sec .tools{display:flex;gap:6px;color:var(--fg-4);font-size:12px}
+.sb-list{display:flex;flex-direction:column;gap:1px;overflow:auto;min-height:0}
+.sb-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;font-size:13px;color:var(--fg-2);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-item:hover{background:var(--bg-hover);color:var(--fg)}
+.sb-item.on{background:var(--bg-hover);color:var(--fg);font-weight:500}
+.sb-item .t{overflow:hidden;text-overflow:ellipsis}
+.sb-item .age{margin-left:auto;font-size:11px;color:var(--fg-4);flex:0 0 auto}
+.sb-item.panel{border:1px solid transparent}
+.sb-item.panel.on{border-color:var(--accent-weak-2);background:var(--accent-weak);color:var(--accent)}
+.sb-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg-3);padding-left:8px;padding-right:8px}
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--border);background:var(--bg)}
+.crumbs{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--fg-3)}
+.crumbs b{color:var(--fg);font-weight:600;font-size:13.5px}
+.topbar .sp{flex:1}
+.seg{display:inline-flex;background:var(--bg-subtle);border:1px solid var(--border);border-radius:9px;padding:2px}
+.seg button{padding:5px 12px;border-radius:7px;font-size:12.5px;color:var(--fg-2)}
+.seg button.on{background:var(--bg-raise);color:var(--fg);box-shadow:var(--shadow-sm);font-weight:500}
+.icon-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--fg-2);font-size:14px}
+.icon-btn:hover{background:var(--bg-hover);color:var(--fg)}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--accent-weak);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:600}
+.content{flex:1;overflow:auto;padding:20px 24px 44px}
+.wrap{width:100%;max-width:none;margin:0}
+@media(min-width:1600px){.content{padding:22px 32px 48px}}
+/* ---------- 页头 ---------- */
+.page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.page-head h1{font-size:19px;font-weight:650;margin:0 0 4px;letter-spacing:.2px}
+.page-head p{margin:0;color:var(--fg-3);font-size:12.5px}
+.page-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;font-size:13px;border:1px solid var(--border-2);background:var(--bg-raise);color:var(--fg-2);box-shadow:var(--shadow-sm)}
+.btn:hover{background:var(--bg-hover);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:500}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--bg-hover)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* ---------- 标签页 ---------- */
+.entrybar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle)}
+.entrybar .lb{font-size:12px;color:var(--fg-3);white-space:nowrap}
+.entrybar .hint{margin-left:auto;font-size:11.5px;color:var(--fg-4);white-space:nowrap}
+.entrybar .chip.sm{padding:3px 9px;font-size:11.5px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow:auto}
+.tabs button{padding:9px 13px;font-size:13px;color:var(--fg-3);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:500}
+.tabs .count{font-size:11px;color:var(--fg-4);margin-left:5px}
+/* ---------- 卡片 / KPI ---------- */
+.card{background:var(--bg-raise);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.card-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.card-h h2{margin:0;font-size:13.5px;font-weight:600}
+.card-h .sub{color:var(--fg-3);font-size:12px}
+.card-h .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.card-b{padding:14px 16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--bg-raise);border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px;box-shadow:var(--shadow-sm)}
+.kpi .k{font-size:12px;color:var(--fg-3);display:flex;align-items:center;gap:5px}
+.kpi .v{font-size:24px;font-weight:650;letter-spacing:-.4px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:11.5px;color:var(--fg-3);margin-top:3px}
+.kpi .up{color:var(--ok)}.kpi .down{color:var(--bad)}
+.grid-2{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+@media(max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}}
+/* ---------- 表格 ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:500;font-size:11.5px;color:var(--fg-3);padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg-subtle)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:var(--bg-hover)}
+.tbl .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--fg-2)}
+.tbl .num{font-variant-numeric:tabular-nums;text-align:right}
+.tbl .name{font-weight:500}
+.muted{color:var(--fg-3)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+/* ---------- 徽标 / 状态 ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.badge .pt{width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.ok{color:var(--ok);background:var(--ok-weak)}
+.badge.bad{color:var(--bad);background:var(--bad-weak)}
+.badge.warn{color:var(--warn);background:var(--warn-weak)}
+.badge.run{color:var(--accent);background:var(--accent-weak)}
+.badge.vio{color:var(--violet);background:var(--violet-weak)}
+.badge.idle{color:var(--fg-3);background:var(--bg-subtle)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);font-size:12px;color:var(--fg-2);background:var(--bg-raise)}
+.chip:hover{background:var(--bg-hover)}
+.chip.on{background:var(--accent-weak);border-color:var(--accent-weak-2);color:var(--accent)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+/* ---------- 进度条 ---------- */
+.bar{height:6px;border-radius:20px;background:var(--bg-subtle);overflow:hidden;display:flex;min-width:80px}
+.bar i{display:block;height:100%}
+.bar .p{background:var(--ok)}.bar .f{background:var(--bad)}.bar .r{background:var(--warn)}.bar .e{background:var(--border-2)}
+.prog{display:flex;align-items:center;gap:8px}
+.prog .txt{font-size:11.5px;color:var(--fg-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ---------- 图表 ---------- */
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .grid-l{stroke:var(--border);stroke-width:1}
+.chart .axis{fill:var(--fg-3);font-size:10px}
+.chart .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .area{fill:var(--accent-weak)}
+.chart .dot{fill:var(--bg-raise);stroke:var(--accent);stroke-width:2;cursor:pointer}
+.chart .dot:hover{fill:var(--accent)}
+.chart .dot.base{fill:var(--violet);stroke:var(--violet)}
+.chart .bar-rect{cursor:pointer}
+.chart .bar-rect:hover{opacity:.82}
+/* ---------- 列表行 ---------- */
+.rowline{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rowline:last-child{border-bottom:0}
+.rowline .g{flex:1;min-width:0}
+.rowline .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowline .s{font-size:12px;color:var(--fg-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- 弹窗 ---------- */
+.mask{position:fixed;inset:0;background:rgba(16,18,22,.42);display:grid;place-items:center;z-index:60;padding:24px;animation:fade .16s ease}
+.modal{width:min(680px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--bg-raise);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);animation:pop .18s ease}
+.modal.wide{width:min(920px,100%)}
+.modal-h{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.modal-h h3{margin:0;font-size:15px;font-weight:600}
+.modal-h .x{margin-left:auto;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--fg-3)}
+.modal-h .x:hover{background:var(--bg-hover);color:var(--fg)}
+.modal-b{padding:18px;overflow:auto}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--border)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+/* ---------- 表单 ---------- */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--fg-3);margin-bottom:5px}
+.field .ctl{width:100%;padding:8px 11px;border:1px solid var(--border-2);border-radius:8px;background:var(--bg);color:var(--fg);font-size:13px}
+.field .ctl:focus{outline:2px solid var(--accent-weak-2);border-color:var(--accent)}
+.field .hint{font-size:11.5px;color:var(--fg-4);margin-top:4px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* ---------- toast ---------- */
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:90}
+.toast{display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:10px;background:var(--bg-raise);border:1px solid var(--border);box-shadow:var(--shadow);font-size:13px;animation:pop .18s ease}
+.toast .pt{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.toast.ok .pt{background:var(--ok)}.toast.bad .pt{background:var(--bad)}
+/* ---------- 空态 / 说明 ---------- */
+.refbar{display:flex;align-items:center;gap:9px;padding:8px 18px;background:var(--warn-weak);border-bottom:1px solid var(--border);font-size:12.5px;color:var(--fg-2);flex:0 0 auto;line-height:1.55}
+.refbar .tag{flex:0 0 auto;font-size:11px;padding:2px 8px;border-radius:5px;background:var(--warn);color:#fff;font-weight:600;letter-spacing:.3px}
+.refbar b{color:var(--fg)}
+.refbar .no{color:var(--bad);font-weight:600}
+.refbar code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--bg-raise);padding:1px 5px;border-radius:4px;border:1px solid var(--border)}
+.note{display:flex;gap:9px;padding:11px 14px;border:1px dashed var(--border-2);border-radius:10px;background:var(--bg-subtle);font-size:12.5px;color:var(--fg-2);margin-bottom:16px}
+.note .i{color:var(--accent)}
+.note .x{margin-left:auto;color:var(--fg-4)}
+.empty{padding:44px 16px;text-align:center;color:var(--fg-3);font-size:13px}
+.empty .big{font-size:26px;opacity:.5;margin-bottom:8px}
+.api{display:flex;align-items:center;gap:7px;margin-top:14px;padding:8px 12px;border-radius:8px;background:var(--bg-subtle);font-size:11.5px;color:var(--fg-3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;flex-wrap:wrap}
+.api b{color:var(--fg-2);font-weight:600;font-family:inherit}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 14px;font-size:13px}
+.kv dt{color:var(--fg-3);font-size:12px}
+.kv dd{margin:0}
+.quote{padding:10px 12px;border-left:2px solid var(--accent);background:var(--bg-subtle);border-radius:0 8px 8px 0;font-size:13px;color:var(--fg-2);margin:0}
+.diff-up{color:var(--ok)}.diff-down{color:var(--bad)}.diff-same{color:var(--fg-3)}
+.split{display:flex;gap:14px;align-items:flex-start}
+@media(max-width:900px){.split{flex-direction:column}.sb{display:none}}
+.ws-empty{height:100%;display:grid;place-items:center;color:var(--fg-3)}
+.ws-empty .box{text-align:center}
+.ws-empty .big{font-size:34px;opacity:.35;margin-bottom:10px}
+.inputbar{margin-top:22px;width:min(620px,90vw);border:1px solid var(--border-2);border-radius:16px;background:var(--bg-raise);box-shadow:var(--shadow);padding:12px 14px;color:var(--fg-4);font-size:13px;text-align:left}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toasts" id="toasts"></div>
+<div id="modal-root"></div>
+<script>
+(function(){
+"use strict";
+/* ============================================================
+   数据（全部写死，替换成 GET /api/v1/admin/** 的返回即可）
+   ============================================================ */
+var AGENTS = [{
+  key:"paper-agent", name:"论文 Agent", ver:"0.4.2",
+  desc:"读论文、核对引用、整理资料、写草稿",
+  releases:[
+    {id:"REL-042", version:"0.4.2", state:"active",    at:"2026-12-04 10:20"},
+    {id:"REL-041", version:"0.4.1", state:"candidate", at:"2026-12-03 18:02"},
+    {id:"REL-040", version:"0.4.0", state:"retired",   at:"2026-11-28 09:41"}
+  ]
+},{
+  key:"survey-agent", name:"文献综述 Agent", ver:"0.2.1",
+  desc:"综述提纲、跨论文对比表、引文脉络",
+  releases:[
+    {id:"REL-021", version:"0.2.1", state:"active",  at:"2026-12-03 11:05"},
+    {id:"REL-020", version:"0.2.0", state:"retired", at:"2026-11-26 14:20"}
+  ]
+}];
+/* agents 字段 = 该评测集版本兼容哪些 Agent；不在列表里的组合发起运行会被拒（422 AGENT_SUITE_INCOMPATIBLE） */
+var SUITES = [
+/* 评测集版本 = 冻结的成员快照：通过 suite_case 引用"已审核的用例版本"，并冻结顺序。
+   成员里记的是 caseId@版本，所以同一用例的不同版本可以被不同评测集引用。 */
+  {id:"S-01", name:"引用与表格核对", version:"SV-2026.12-03", purpose:"普通回归",   cases:42, corpus:"transferattack-wiki@706a2d4", frozen:"2026-12-03", agents:["paper-agent","survey-agent"],
+   members:["C-1042@v3","C-1041@v2","C-1039@v1","C-1035@v2","C-1031@v2"]},
+  {id:"S-02", name:"实验条件追溯",   version:"SV-2026.12-02", purpose:"RSI 训练",   cases:36, corpus:"transferattack-wiki@706a2d4", frozen:"2026-12-02", agents:["paper-agent"],
+   members:["C-1038@v4","C-1036@v1","C-1033@v1","C-1031@v1"]},
+  {id:"S-03", name:"验证集 A",       version:"SV-2026.11-28", purpose:"RSI 验证",   cases:24, corpus:"transferattack-wiki@706a2d4", frozen:"2026-11-28", agents:["paper-agent","survey-agent"],
+   members:["C-1041@v1","C-1035@v1"]},
+  {id:"S-04", name:"独立测试集 B",   version:"SV-2026.11-20", purpose:"RSI 独立测试",cases:20, corpus:"transferattack-wiki@706a2d4", frozen:"2026-11-20", agents:["paper-agent"],
+   members:["C-1031@v1","C-1039@v1"]}
+];
+/* 用例库是共享池：用例独立于评测集存在，可被多个评测集版本引用；原型只建模了其中 8 条 */
+var CASE_POOL_SIZE = 42;
+function suitesOfCase(caseId){
+  return SUITES.filter(function(s){
+    return s.members.some(function(m){ return m.split("@")[0]===caseId; });
+  });
+}
+var RUNS = [
+  {id:"RUN-2412", rel:"0.4.2", suite:"SV-2026.12-03", state:"RUNNING",         total:42, pass:18, fail:3, review:0, err:0, pend:21, at:"2026-12-06 14:02", dur:"进行中", base:false, agent:"paper-agent"},
+  {id:"RUN-2411", rel:"0.4.2", suite:"SV-2026.12-03", state:"COMPLETED",       total:42, pass:31, fail:7, review:2, err:1, pend:1,  at:"2026-12-05 14:02", dur:"6m12s", base:true,  agent:"paper-agent"},
+  {id:"RUN-2410", rel:"0.4.1", suite:"SV-2026.12-03", state:"COMPLETED",       total:42, pass:29, fail:9, review:3, err:1, pend:0,  at:"2026-12-04 11:30", dur:"5m48s", base:false, agent:"paper-agent"},
+  {id:"RUN-2409", rel:"0.4.2", suite:"SV-2026.12-02", state:"REVIEW_REQUIRED", total:36, pass:22, fail:6, review:7, err:1, pend:0,  at:"2026-12-04 09:12", dur:"7m01s", base:false, agent:"paper-agent"},
+  {id:"RUN-2408", rel:"0.4.0", suite:"SV-2026.11-28", state:"COMPLETED",       total:24, pass:16, fail:5, review:2, err:1, pend:0,  at:"2026-12-02 16:44", dur:"4m30s", base:false, agent:"paper-agent"},
+  {id:"RUN-2407", rel:"0.4.1", suite:"SV-2026.12-02", state:"FAILED",          total:36, pass:9,  fail:2, review:0, err:25,pend:0,  at:"2026-12-02 10:05", dur:"1m58s", base:false, agent:"paper-agent"},
+  {id:"RUN-2406", rel:"0.4.0", suite:"SV-2026.12-02", state:"COMPLETED",       total:36, pass:19, fail:14,review:3, err:0, pend:0,  at:"2026-11-30 15:20", dur:"5m02s", base:false, agent:"paper-agent"},
+  {id:"RUN-2405", rel:"0.4.1", suite:"SV-2026.11-28", state:"COMPLETED",       total:24, pass:18, fail:4, review:2, err:0, pend:0,  at:"2026-11-29 10:08", dur:"4m11s", base:false, agent:"paper-agent"},
+  {id:"RUN-2404", rel:"0.4.0", suite:"SV-2026.11-20", state:"COMPLETED",       total:20, pass:12, fail:7, review:1, err:0, pend:0,  at:"2026-11-22 09:36", dur:"3m40s", base:false, agent:"paper-agent"},
+  {id:"RUN-2403", rel:"0.4.1", suite:"SV-2026.11-20", state:"COMPLETED",       total:20, pass:14, fail:5, review:1, err:0, pend:0,  at:"2026-11-25 16:52", dur:"3m55s", base:false, agent:"paper-agent"},
+  {id:"RUN-2421", rel:"0.2.1", suite:"SV-2026.12-03", state:"COMPLETED",       total:42, pass:26, fail:12,review:3, err:1, pend:0,  at:"2026-12-05 09:40", dur:"6m40s", base:true,  agent:"survey-agent"},
+  {id:"RUN-2420", rel:"0.2.0", suite:"SV-2026.12-03", state:"COMPLETED",       total:42, pass:21, fail:17,review:2, err:2, pend:0,  at:"2026-12-01 13:15", dur:"6m05s", base:false, agent:"survey-agent"},
+  {id:"RUN-2419", rel:"0.2.1", suite:"SV-2026.11-28", state:"COMPLETED",       total:24, pass:15, fail:7, review:2, err:0, pend:0,  at:"2026-11-30 10:25", dur:"4m18s", base:false, agent:"survey-agent"},
+  {id:"RUN-2418", rel:"0.2.0", suite:"SV-2026.11-28", state:"COMPLETED",       total:24, pass:12, fail:11,review:1, err:0, pend:0,  at:"2026-11-27 16:10", dur:"4m02s", base:false, agent:"survey-agent"}
+];
+var CASES = [
+  {id:"C-1042", kind:"QA",   title:"表 2 的两组结果能否直接比较", src:"反馈 FB-311", ver:"v3", state:"APPROVED",          at:"2026-12-05", points:3, cite:"表 2 · 第 3 节"},
+  {id:"C-1041", kind:"QA",   title:"引用是否指向指定论文与表格",   src:"反馈 FB-308", ver:"v2", state:"APPROVED",          at:"2026-12-05", points:2, cite:"表 1 · 第 2 节"},
+  {id:"C-1039", kind:"TASK", title:"产出文献对照表（必填差异列）", src:"语料证据",   ver:"v1", state:"APPROVED",          at:"2026-12-04", points:0, cite:"wiki/对比章节"},
+  {id:"C-1038", kind:"QA",   title:"实验条件缺失时应主动说明",     src:"反馈 FB-305", ver:"v4", state:"IN_REVIEW",         at:"2026-12-04", points:3, cite:"第 4 节 · 表 3"},
+  {id:"C-1036", kind:"QA",   title:"同一结论跨论文是否一致",       src:"语料证据",   ver:"v1", state:"CHANGES_REQUESTED", at:"2026-12-03", points:2, cite:"第 5 节"},
+  {id:"C-1035", kind:"TASK", title:"生成章节草稿并保留可核查位置", src:"反馈 FB-301", ver:"v2", state:"APPROVED",          at:"2026-12-03", points:0, cite:"第 6 节"},
+  {id:"C-1033", kind:"QA",   title:"表格编号正确但条件错位",       src:"反馈 FB-311", ver:"v1", state:"DRAFT",             at:"2026-12-02", points:3, cite:"表 2 · 第 3 节"},
+  {id:"C-1031", kind:"QA",   title:"引用页码与版本是否匹配",       src:"语料证据",   ver:"v2", state:"APPROVED",          at:"2026-12-01", points:2, cite:"第 1 节"}
+];
+var FEEDBACK = [
+  {id:"FB-311", user:"u_1024", at:"2026-12-05 09:12", state:"PENDING",  q:"论文表 2 的两组结果能直接比较吗？", a:"引用了正确的表号，却用了另一组实验的条件…"},
+  {id:"FB-308", user:"u_0871", at:"2026-12-04 21:40", state:"PENDING",  q:"表 1 的 baseline 是不是 ResNet50？", a:"回答未给出处，直接断言…"},
+  {id:"FB-305", user:"u_1024", at:"2026-12-04 15:02", state:"CASE",     q:"这个方法在 ImageNet 上提升多少？", a:"数字正确，但没有说明实验条件缺失…"},
+  {id:"FB-301", user:"u_0455", at:"2026-12-03 10:18", state:"REJECTED", q:"帮我写第 6 节的草稿", a:"草稿结构可用，但引用位置不够具体…"}
+];
+var RSI = [
+  {id:"RSI-07", suite:"SV-2026.12-02 / 验证 SV-2026.11-28", parent:"0.4.1", cand:"0.4.2", val:"+4.8pt", state:"ADOPTED", rounds:3, at:"2026-12-05"},
+  {id:"RSI-06", suite:"SV-2026.12-02 / 验证 SV-2026.11-28", parent:"0.4.0", cand:"0.4.1", val:"+2.1pt", state:"ADOPTED", rounds:2, at:"2026-12-03"},
+  {id:"RSI-08", suite:"SV-2026.12-02 / 验证 SV-2026.11-28", parent:"0.4.2", cand:"候选 A", val:"+0.4pt", state:"RUNNING", rounds:1, at:"2026-12-06"}
+];
+var RSI_ROUNDS = [
+  {r:"第 1 轮", parent:"0.4.1", cand:"候选 A", train:"+5.2pt", val:"+3.0pt", gate:"通过", note:"补充「先匹配实验条件再引用」到引用核对 Skill"},
+  {r:"第 2 轮", parent:"候选 A", cand:"候选 B", train:"+1.1pt", val:"+1.6pt", gate:"通过", note:"Prompt 增加缺失证据须显式说明"},
+  {r:"第 3 轮", parent:"候选 B", cand:"0.4.2", train:"+0.3pt", val:"+0.2pt", gate:"通过", note:"微调输出格式，未改工具"}
+];
+/* ============================================================
+   状态
+   ============================================================ */
+var S = {
+  entry:"agent", page:"overview", theme:"light",
+  agentKey:"paper-agent", suiteVersionId:"SV-2026.12-03",
+  caseFilter:"ALL", runFilter:"ALL", panel:"benchmark",
+  openRun:null, openCase:null, modal:null, noteHidden:false
+};
+var PAGES = [
+  {id:"overview", label:"评测概览"},
+  {id:"cases",    label:"用例库",   count:function(){return CASES.length}},
+  {id:"suites",   label:"评测集",   count:function(){return SUITES.length}},
+  {id:"runs",     label:"评测运行", count:function(){return RUNS.length}},
+  {id:"report",   label:"结果与对照"},
+  {id:"rsi",      label:"反馈与 RSI", count:function(){return FEEDBACK.filter(function(f){return f.state==="PENDING"}).length}}
+];
+var STATUS = {
+  RUNNING:         {t:"执行中", c:"run"},
+  QUEUED:          {t:"排队中", c:"idle"},
+  REVIEW_REQUIRED: {t:"待复核", c:"warn"},
+  COMPLETED:       {t:"已完成", c:"ok"},
+  FAILED:          {t:"故障",   c:"bad"},
+  CANCELLING:      {t:"取消中", c:"idle"},
+  CANCELLED:       {t:"已取消", c:"idle"},
+  APPROVED:        {t:"已审核", c:"ok"},
+  IN_REVIEW:       {t:"待审核", c:"warn"},
+  CHANGES_REQUESTED:{t:"已退回",c:"bad"},
+  DRAFT:           {t:"草稿",   c:"idle"},
+  PENDING:         {t:"待处理", c:"warn"},
+  CASE:            {t:"已成题", c:"ok"},
+  REJECTED:        {t:"已忽略", c:"idle"},
+  ADOPTED:         {t:"已采用", c:"ok"},
+  PASS:            {t:"通过",   c:"ok"},
+  FAIL:            {t:"未达标", c:"bad"},
+  REVIEW:          {t:"待复核", c:"warn"}
+};
+function badge(s){var m=STATUS[s]||{t:s,c:"idle"};return '<span class="badge '+m.c+'"><i class="pt"></i>'+m.t+"</span>"}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]})}
+function runById(id){for(var i=0;i<RUNS.length;i++){if(RUNS[i].id===id)return RUNS[i]}return null}
+function caseById(id){for(var i=0;i<CASES.length;i++){if(CASES[i].id===id)return CASES[i]}return null}
+function suiteByVer(v){for(var i=0;i<SUITES.length;i++){if(SUITES[i].version===v)return SUITES[i]}return null}
+function agentByKey(k){for(var i=0;i<AGENTS.length;i++){if(AGENTS[i].key===k)return AGENTS[i]}return AGENTS[0]}
+/* 作用域永远是固定的 (agentKey, suiteVersionId) 一对——基线本来就属于这一对，只按一个维度过滤会把别的 Agent / 别的评测集版本混进来 */
+function compatibleSuites(agentKey){
+  return SUITES.filter(function(s){ return s.agents.indexOf(agentKey)>=0; });
+}
+function compatibleAgents(version){
+  var s = suiteByVer(version);
+  if(!s) return [];
+  return AGENTS.filter(function(a){ return s.agents.indexOf(a.key)>=0; });
+}
+/* 切换一级维度时，把二级维度收敛到兼容范围，避免出现不存在的组合 */
+function pickAgent(key){
+  S.agentKey = key;
+  var ok = compatibleSuites(key);
+  if(!ok.some(function(s){return s.version===S.suiteVersionId})) S.suiteVersionId = ok.length?ok[0].version:"";
+}
+function pickSuite(version){
+  S.suiteVersionId = version;
+  var ok = compatibleAgents(version);
+  if(!ok.some(function(a){return a.key===S.agentKey})) S.agentKey = ok.length?ok[0].key:"";
+}
+function scopeRuns(){
+  return RUNS.filter(function(r){ return r.agent===S.agentKey && r.suite===S.suiteVersionId; });
+}
+function entryBar(){
+  var scoped = scopeRuns();
+  var a = agentByKey(S.agentKey), s0 = suiteByVer(S.suiteVersionId);
+  var primary, secondary, lb1, lb2;
+  if(S.entry==="agent"){
+    lb1 = "Agent"; lb2 = "该 Agent 的评测集";
+    primary = AGENTS.map(function(x){
+      return '<button class="chip sm'+(S.agentKey===x.key?" on":"")+'" data-act="scope" data-k="agentKey" data-v="'+x.key+'">'+esc(x.name)+" · "+x.ver+"</button>";
+    }).join("");
+    secondary = compatibleSuites(S.agentKey).map(function(x){
+      return '<button class="chip sm'+(S.suiteVersionId===x.version?" on":"")+'" data-act="scope" data-k="suiteVersionId" data-v="'+x.version+'">'+x.version+" · "+esc(x.name)+"</button>";
+    }).join("");
+  } else {
+    lb1 = "评测集"; lb2 = "兼容的 Agent";
+    primary = SUITES.map(function(x){
+      return '<button class="chip sm'+(S.suiteVersionId===x.version?" on":"")+'" data-act="scope" data-k="suiteVersionId" data-v="'+x.version+'">'+x.version+" · "+esc(x.name)+"</button>";
+    }).join("");
+    secondary = compatibleAgents(S.suiteVersionId).map(function(x){
+      return '<button class="chip sm'+(S.agentKey===x.key?" on":"")+'" data-act="scope" data-k="agentKey" data-v="'+x.key+'">'+esc(x.name)+" · "+x.ver+"</button>";
+    }).join("");
+  }
+  var hint = "当前范围：" + (a?a.name+" "+a.ver:"—") + " × " + (s0?s0.version:"—") + " · " + scoped.length + " 次运行";
+  return '<div class="entrybar"><span class="lb">'+lb1+"</span>"+primary+"</div>"
+    + '<div class="entrybar"><span class="lb">'+lb2+"</span>"+secondary+'<span class="hint">'+hint+"</span></div>";
+}
+/* ============================================================
+   外壳
+   ============================================================ */
+function shell(){
+  var sb = [
+  '<aside class="sb">',
+  '  <div class="sb-brand"><span class="dot">D</span><span>deepseek</span><span class="badge idle" style="margin-left:6px;font-size:10px;padding:1px 6px">桌面</span></div>',
+  '  <button class="sb-new" data-act="noop"><span>＋</span><span>新会话</span></button>',
+  '  <div class="sb-nav">',
+  '    <button data-act="noop"><span class="ic">◧</span><span>插件</span></button>',
+  '    <button data-act="noop"><span class="ic">◔</span><span>自动化任务</span></button>',
+  '    <button data-act="noop"><span class="ic">⋯</span><span>更多</span></button>',
+  '  </div>',
+  '  <div class="sb-sec"><span>工作区</span><span class="tools"><i>⌕</i><i>⇅</i><i>＋</i></span></div>',
+  '  <div class="sb-list" style="flex:0 0 auto">',
+  '    <button class="sb-item" data-act="noop"><span>📁</span><span class="t">研究思路</span></button>',
+  '    <button class="sb-item on" data-act="noop"><span>📁</span><span class="t">默认工作区</span></button>',
+  '  </div>',
+  '  <div class="sb-sec"><span>会话</span></div>',
+  '  <div class="sb-list">',
+  '    <button class="sb-item" data-act="noop"><span class="t">新会话</span><span class="age">16 分钟</span></button>',
+  '    <button class="sb-item" data-act="noop"><span class="t">阅读 GitHub 仓库内容</span><span class="age">5 天</span></button>',
+  '    <button class="sb-item" data-act="noop"><span class="t">Complete assignment with En…</span><span class="age">8 天</span></button>',
+  '    <button class="sb-item" data-act="noop"><span class="t">你好</span><span class="age">8 天</span></button>',
+  '    <button class="sb-item" data-act="noop"><span class="t">auto research claude insleep…</span><span class="age">29 天</span></button>',
+  '  </div>',
+  '  <div class="sb-sec" style="margin-top:12px"><span>面板</span><span class="tools">◫</span></div>',
+  '  <div class="sb-list" style="flex:0 0 auto">',
+  '    <button class="sb-item panel'+(S.panel==="benchmark"?" on":"")+'" data-act="panel" data-panel="benchmark"><span>▥</span><span class="t">Benchmark · 维护台</span></button>',
+  '    <button class="sb-item panel'+(S.panel==="workspace"?" on":"")+'" data-act="panel" data-panel="workspace"><span>▤</span><span class="t">论文工作空间</span></button>',
+  '  </div>',
+  '  <div class="sb-foot"><span>⋯ 更多</span><span class="badge idle" style="font-size:10.5px">新版本</span></div>',
+  '</aside>'].join("");
+  var main = S.panel==="workspace" ? workspaceView() : consoleView();
+  return sb + '<main class="main">' + main + "</main>";
+}
+function workspaceView(){
+  return '<div class="topbar"><div class="crumbs"><span>默认工作区</span><span>/</span><b>论文工作空间</b></div><span class="sp"></span>'
+    + themeBtn() + '<div class="avatar">A</div></div>'
+    + '<div class="content" style="display:grid;place-items:center"><div class="ws-empty"><div class="box">'
+    + '<div class="big">▤</div><div>论文工作空间 · 由 Host 提供文件、任务与会话</div>'
+    + '<div class="inputbar">描述你要构建的内容，/ 唤起命令，@ 文件或对话</div></div></div></div>';
+}
+function themeBtn(){
+  return '<button class="icon-btn" data-act="theme" title="切换明暗">' + (S.theme==="light"?"◐":"◑") + "</button>";
+}
+/* ============================================================
+   维护台外壳 + 页签
+   ============================================================ */
+function consoleView(){
+  var tabs = PAGES.map(function(p){
+    var c = p.count ? p.count() : 0;
+    return '<button class="'+(S.page===p.id?"on":"")+'" data-act="page" data-page="'+p.id+'">'+p.label+(c?'<span class="count">'+c+"</span>":"")+"</button>";
+  }).join("");
+  return '<div class="topbar">'
+    + '<div class="crumbs"><span>默认工作区</span><span>/</span><b>Benchmark 维护台</b></div>'
+    + '<span class="sp"></span>'
+    + '<div class="seg"><button class="'+(S.entry==="agent"?"on":"")+'" data-act="entry" data-entry="agent">按 Agent</button>'
+    + '<button class="'+(S.entry==="suite"?"on":"")+'" data-act="entry" data-entry="suite">按评测集</button></div>'
+    + themeBtn() + '<div class="avatar">A</div></div>'
+    + '<div class="refbar"><span class="tag">仅供参照</span>'
+    + '<span><b>这是给人评审用的界面原型，不是可复用代码。</b>数据写死、无鉴权、无错误处理；'
+    + '<span class="no">禁止 Agent 直接复制本文件或据此生成前端代码</span>，正式实现按 '
+    + '<code>openspec/changes/paper-agent-benchmark-platform/design.md</code> 与 <code>api.md</code> 重新开发。</span></div>'
+    + '<div class="content"><div class="wrap">'
+    + (S.noteHidden?"":note())
+    + '<div class="tabs">'+tabs+"</div>"
+    + pageBody()
+    + "</div></div>";
+}
+function note(){
+  return '<div class="note"><span class="i">◈</span><span><b>可点击原型</b>：数据全部写死，交互链路已接通（切换页签 / 打开运行 / 审核用例 / 发起运行 / 对照）。用途是<b>对齐产品形态与前后端分工</b>，不是交付代码；页面底部的接口标注只说明该页依赖哪些 API，实现仍需按 OpenSpec 文档重写。</span>'
+    + '<button class="x" data-act="hide-note" title="收起">✕</button></div>';
+}
+function pageBody(){
+  switch(S.page){
+    case "overview": return pageOverview();
+    case "cases":    return pageCases();
+    case "suites":   return pageSuites();
+    case "runs":     return pageRuns();
+    case "report":   return pageReport();
+    case "rsi":      return pageRsi();
+  }
+  return "";
+}
+/* ---------- 通用小组件 ---------- */
+function apiRow(items){
+  return '<div class="api"><b>接口</b>' + items.map(function(x){return "<span>"+esc(x)+"</span>"}).join('<span style="color:var(--fg-4)">·</span>') + "</div>";
+}
+function stackBar(r){
+  var t = r.total || 1;
+  function w(n){return Math.round(n/t*100)}
+  return '<div class="prog"><div class="bar">'
+    + '<i class="p" style="width:'+w(r.pass)+'%"></i>'
+    + '<i class="f" style="width:'+w(r.fail)+'%"></i>'
+    + '<i class="r" style="width:'+w(r.review)+'%"></i>'
+    + '<i class="e" style="width:'+w(r.err)+'%"></i></div>'
+    + '<span class="txt">'+r.pass+"/"+r.total+"</span></div>";
+}
+function passRate(r){
+  var d = r.total - r.err - r.pend;
+  if(d<=0) return "—";
+  return (r.pass/d*100).toFixed(1)+"%";
+}
+/* ============================================================
+   1. 评测概览
+   ============================================================ */
+function pageOverview(){
+  var scoped = scopeRuns();
+  var done = scoped.filter(function(r){return r.state==="COMPLETED"||r.state==="REVIEW_REQUIRED"});
+  var latest = done[0] || scoped[0] || RUNS[0];
+  var running = scoped.filter(function(r){return r.state==="RUNNING"||r.state==="QUEUED"}).length;
+  var review = scoped.reduce(function(a,r){return a+r.review},0);
+  var base = scoped.filter(function(r){return r.base})[0] || done[done.length-1] || scoped[0] || RUNS[0];
+  var decided = base.total - base.err - base.pend;
+  var cover = base.total ? (decided/base.total*100).toFixed(1)+"%" : "—";
+  /* 同一对 (agentKey, suiteVersionId) 内按时间排，最新一次 vs 上一次——不跨评测集也不跨 Agent 比 */
+  var pairDone = done.slice().sort(function(a,b){return a.at<b.at?1:-1});
+  var cur = pairDone[0], prev = pairDone[1];
+  var dc = cur ? (cur.total-cur.err-cur.pend) : 0;
+  var dp = prev ? (prev.total-prev.err-prev.pend) : 0;
+  var dv = (cur && prev && dc>0 && dp>0) ? (parseFloat(passRate(cur))-parseFloat(passRate(prev))) : null;
+  var dtxt = dv===null
+    ? "该组合下只有一次可判定运行"
+    : '较 '+prev.rel+' <span class="'+(dv>=0?"up":"down")+'">'+(dv>=0?"▲":"▼")+" "+Math.abs(dv).toFixed(1)+"pt</span>";
+  var runTxt = scoped.filter(function(r){return r.state==="RUNNING"})[0];
+  var kpis = [
+    {k:"最新通过率", v:passRate(latest), d:dtxt},
+    {k:"覆盖率", v:cover, d:"可判定 "+decided+" / 共 "+base.total+" 例"},
+    {k:"进行中的运行", v:String(running), d:runTxt?runTxt.id+" · 已执行 "+runTxt.pass+" / "+runTxt.total:"该视角下没有执行中的运行"},
+    {k:"待人工复核", v:String(latest.review||0), d:"最新运行里逐例待复核"+(review!==latest.review?" · 全范围 "+review:"")}
+  ].map(function(x){
+    return '<div class="kpi"><div class="k">'+x.k+'</div><div class="v">'+x.v+'</div><div class="d">'+x.d+"</div></div>";
+  }).join("");
+  var rows = scoped.slice(0,4).map(function(r){
+    return '<tr data-act="open-run" data-id="'+r.id+'"><td class="id">'+r.id+'</td>'
+      + '<td>'+r.rel+"</td>"
+      + '<td class="mono">'+r.suite+'</td>'
+      + '<td>'+badge(r.state)+"</td>"
+      + '<td>'+stackBar(r)+"</td>"
+      + '<td class="muted">'+r.at+"</td></tr>";
+  }).join("");
+  /* 入口的差别在这里：按 Agent 横看该 Agent 的各评测集；按评测集横看该评测集下的各 Agent。
+     每行只取"该行范围内最新一次可判定运行"，不跨行混算。 */
+  var cmpTitle, cmpHead, cmpRows;
+  if(S.entry==="agent"){
+    cmpTitle = "该 Agent 在各评测集上的最新状态";
+    cmpHead = "<th>评测集版本</th><th>用例数</th><th>最新运行</th><th>通过率</th><th>较上一次运行</th><th>状态</th>";
+    cmpRows = compatibleSuites(S.agentKey).map(function(su2){
+      var rs = RUNS.filter(function(r){return r.agent===S.agentKey && r.suite===su2.version});
+      var done2 = rs.filter(function(r){return r.state==="COMPLETED"||r.state==="REVIEW_REQUIRED"});
+      var last = done2[0];
+      var prevR = done2[1];
+      var d = last ? (last.total-last.err-last.pend) : 0;
+      var dp = prevR ? (prevR.total-prevR.err-prevR.pend) : 0;
+      var delta = (last && prevR && d>0 && dp>0) ? (parseFloat(passRate(last))-parseFloat(passRate(prevR))) : null;
+      var on = su2.version===S.suiteVersionId;
+      return '<tr data-act="scope" data-k="suiteVersionId" data-v="'+su2.version+'"'+(on?' style="background:var(--bg-hover)"':"")+'>'
+        + '<td class="mono">'+su2.version+(on?' <span class="badge run">当前</span>':"")+"</td>"
+        + '<td class="num">'+su2.cases+"</td>"
+        + '<td class="id">'+(last?last.id:"—")+"</td>"
+        + '<td class="num"><b>'+(last?passRate(last):"—")+"</b></td>"
+        + '<td>'+(delta===null?"—":'<span class="'+(delta>=0?"up":"down")+'" style="color:'+(delta>=0?"var(--ok)":"var(--bad)")+'">'+(delta>=0?"▲":"▼")+" "+Math.abs(delta).toFixed(1)+"pt</span>")+"</td>"
+        + '<td>'+(last?badge(last.state):'<span class="muted">未运行</span>')+"</td></tr>";
+    }).join("");
+  } else {
+    cmpTitle = "该评测集下各 Agent 的对比";
+    cmpHead = "<th>Agent</th><th>当前版本</th><th>最新运行</th><th>通过率</th><th>较上一次运行</th><th>状态</th>";
+    cmpRows = compatibleAgents(S.suiteVersionId).map(function(ag2){
+      var rs = RUNS.filter(function(r){return r.agent===ag2.key && r.suite===S.suiteVersionId});
+      var done2 = rs.filter(function(r){return r.state==="COMPLETED"||r.state==="REVIEW_REQUIRED"});
+      var last = done2[0];
+      var prevR = done2[1];
+      var d = last ? (last.total-last.err-last.pend) : 0;
+      var dp = prevR ? (prevR.total-prevR.err-prevR.pend) : 0;
+      var delta = (last && prevR && d>0 && dp>0) ? (parseFloat(passRate(last))-parseFloat(passRate(prevR))) : null;
+      var on = ag2.key===S.agentKey;
+      return '<tr data-act="scope" data-k="agentKey" data-v="'+ag2.key+'"'+(on?' style="background:var(--bg-hover)"':"")+'>'
+        + '<td class="name">'+esc(ag2.name)+(on?' <span class="badge run">当前</span>':"")+"</td>"
+        + '<td class="mono">'+ag2.ver+"</td>"
+        + '<td class="id">'+(last?last.id:"—")+"</td>"
+        + '<td class="num"><b>'+(last?passRate(last):"—")+"</b></td>"
+        + '<td>'+(delta===null?"—":'<span style="color:'+(delta>=0?"var(--ok)":"var(--bad)")+'">'+(delta>=0?"▲":"▼")+" "+Math.abs(delta).toFixed(1)+"pt</span>")+"</td>"
+        + '<td>'+(last?badge(last.state):'<span class="muted">未运行</span>')+"</td></tr>";
+    }).join("");
+  }
+  var ag = agentByKey(S.agentKey), su = suiteByVer(S.suiteVersionId);
+  var head = (ag?esc(ag.name):"—") + " × " + (su?esc(su.name):"—") + "　近期运行、基线与进度";
+  var trendSub = S.entry==="agent" ? "该 Agent 在各评测集上的最新通过率" : "各 Agent 在该评测集上的最新通过率";
+  return '<div class="page-head"><div><h1>评测概览</h1><p>'+head+'</p></div>'
+    + '<div class="acts"><button class="btn" data-act="page" data-page="runs">全部运行</button>'
+    + '<button class="btn primary" data-act="new-run">发起评测运行</button></div></div>'
+    + entryBar()
+    + '<div class="kpis">'+kpis+"</div>"
+    + '<div class="grid-2">'
+    + '<div class="card"><div class="card-h"><h2>通过率趋势</h2><span class="sub">'+trendSub+'</span>'
+    + '<div class="acts"><span class="chip on">近 14 天</span><span class="chip">近 30 天</span></div></div>'
+    + '<div class="card-b">'+lineChart(trendPts())+"</div></div>"
+    + '<div class="card"><div class="card-h"><h2>当前基线</h2><span class="badge vio">BASELINE</span></div>'
+    + '<div class="card-b"><dl class="kv">'
+    + '<dt>运行</dt><dd class="mono">'+base.id+'</dd>'
+    + '<dt>Agent 版本</dt><dd>'+base.rel+'</dd>'
+    + '<dt>评测集</dt><dd class="mono">'+base.suite+'</dd>'
+    + '<dt>语料修订</dt><dd class="mono">706a2d4</dd>'
+    + '<dt>指定人</dt><dd>admin · '+base.at+'</dd>'
+    + '<dt>通过率</dt><dd><b>'+passRate(base)+'</b> <span class="muted">（'+base.pass+" / "+decided+" 可判定）</span></dd>"
+    + '</dl><div style="margin-top:14px;display:flex;gap:8px"><button class="btn sm" data-act="open-run" data-id="'+base.id+'">查看运行</button>'
+    + '<button class="btn sm ghost" data-act="page" data-page="report">回归对照</button></div></div></div>'
+    + "</div>"
+    + '<div class="card" style="margin-top:14px"><div class="card-h"><h2>'+cmpTitle+'</h2><span class="sub">点行切换范围 · 每行只取该行最新一次可判定运行，不跨行混算</span></div>'
+    + '<table class="tbl"><thead><tr>'+cmpHead+"</tr></thead><tbody>"+cmpRows+"</tbody></table></div>"
+    + '<div class="card" style="margin-top:14px"><div class="card-h"><h2>当前范围的运行</h2><span class="sub">点击行进入运行详情 · 共 '+scoped.length+' 次</span></div>'
+    + '<table class="tbl"><thead><tr><th>运行</th><th>Agent 版本</th><th>评测集版本</th><th>状态</th><th>进度</th><th>开始时间</th></tr></thead>'
+    + "<tbody>"+rows+"</tbody></table></div>"
+    + apiRow(["GET /api/v1/admin/benchmark-runs?agentKey="+S.agentKey+"&suiteVersionId="+S.suiteVersionId,
+        "GET /api/v1/admin/agents/"+S.agentKey+"/releases",
+        "GET /api/v1/admin/benchmark-suites/"+S.suiteVersionId+"/baseline"]);
+}
+/* 趋势点由当前入口与所选范围决定：按 Agent 看各评测集版本，按评测集看各 Agent 版本 */
+/* 趋势图跟着入口换横轴：
+   按 Agent → 该 Agent 在各评测集上的最新可判定运行（横轴 = 评测集版本）
+   按评测集 → 各 Agent 在该评测集上的最新可判定运行（横轴 = Agent 版本）
+   两条都是"每格只取最新一次"，不把不同格子的运行连成一条时间线 */
+function latestComparable(agentKey, version){
+  var rs = RUNS.filter(function(r){return r.agent===agentKey && r.suite===version});
+  var done = rs.filter(function(r){
+    var d = r.total - r.err - r.pend;
+    return (r.state==="COMPLETED"||r.state==="REVIEW_REQUIRED") && d>0;
+  }).sort(function(a,b){return a.at<b.at?1:-1});
+  return done[0] || null;
+}
+function trendPts(){
+  var out = [];
+  if(S.entry==="agent"){
+    compatibleSuites(S.agentKey).forEach(function(su){
+      var r = latestComparable(S.agentKey, su.version);
+      if(!r) return;
+      var d = r.total - r.err - r.pend;
+      out.push({x:su.version.replace("SV-2026.","").replace("-","/"), y:r.pass/d*100, id:r.id, at:r.at, state:r.state});
+    });
+  } else {
+    compatibleAgents(S.suiteVersionId).forEach(function(ag){
+      var r = latestComparable(ag.key, S.suiteVersionId);
+      if(!r) return;
+      var d = r.total - r.err - r.pend;
+      out.push({x:ag.name.replace(" Agent",""), y:r.pass/d*100, id:r.id, at:r.at, state:r.state});
+    });
+  }
+  return out;
+}
+function lineChart(pts){
+  if(!pts || !pts.length) pts = [{x:"—",y:null}];
+  var W=620,H=190,padL=34,padR=12,padT=14,padB=26;
+  var min=60,max=80;
+  function px(i){return pts.length<2 ? (padL+W-padR)/2 : padL + i*(W-padL-padR)/(pts.length-1)}
+  function py(v){return padT + (max-v)/(max-min)*(H-padT-padB)}
+  var okPts = pts.filter(function(p){return p.y!==null && p.y!==undefined});
+  if(okPts.length){ var lo=Math.min.apply(null,okPts.map(function(p){return p.y})); var hi=Math.max.apply(null,okPts.map(function(p){return p.y})); min=Math.floor(Math.min(min,lo-2)/5)*5; max=Math.ceil(Math.max(max,hi+2)/5)*5; }
+  /* 遇到空点就断开，重新起一段 M，否则 path 无效整条线画不出来 */
+  var segs = [], cur = null;
+  pts.forEach(function(p,i){
+    if(p.y===null||p.y===undefined){ cur=null; return; }
+    if(!cur){ cur=[]; segs.push(cur); }
+    cur.push([px(i).toFixed(1), py(p.y).toFixed(1)]);
+  });
+  var line = segs.map(function(s){
+    return s.map(function(q,i){return (i?"L":"M")+q[0]+","+q[1]}).join(" ");
+  }).join(" ");
+  var area = segs.length ? segs.map(function(s){
+    return s.map(function(q,i){return (i?"L":"M")+q[0]+","+q[1]}).join(" ")
+      + " L"+s[s.length-1][0]+","+(H-padB)+" L"+s[0][0]+","+(H-padB)+" Z";
+  }).join(" ") : "";
+  var grid="";
+  var ticks=[]; for(var tv=min; tv<=max; tv+=(max-min)/4) ticks.push(Math.round(tv));
+  ticks.forEach(function(v){
+    grid += '<line class="grid-l" x1="'+padL+'" y1="'+py(v)+'" x2="'+(W-padR)+'" y2="'+py(v)+'"/>'
+      + '<text class="axis" x="'+(padL-7)+'" y="'+(py(v)+3)+'" text-anchor="end">'+v+"</text>";
+  });
+  var dots = pts.map(function(p,i){
+    if(p.y===null||p.y===undefined) return '<circle cx="'+px(i).toFixed(1)+'" cy="'+(H-padB)+'" r="3.5" fill="none" stroke="var(--border-2)"><title>'+p.x+" · 无判定数据</title></circle>";
+    return '<circle class="dot" cx="'+px(i).toFixed(1)+'" cy="'+py(p.y).toFixed(1)+'" r="4" data-act="open-run" data-id="'+p.id+'"><title>'+p.x+" · "+p.y.toFixed(1)+"% · "+p.id+"</title></circle>";
+  }).join("");
+  var labels = pts.map(function(p,i){
+    return '<text class="axis" x="'+px(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+p.x+"</text>";
+  }).join("");
+  return '<svg class="chart" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="通过率趋势">'
+    + grid + '<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+dots+labels
+    + '<text class="axis" x="'+padL+'" y="'+(padT-2)+'">%</text></svg>'
+    + '<div class="muted" style="font-size:11.5px;margin-top:6px">点击数据点进入运行详情；故障、执行中、已取消的运行不进趋势</div>';
+}
+/* ============================================================
+   2. 用例库
+   ============================================================ */
+function pageCases(){
+  var filters=[{id:"ALL",t:"全部"},{id:"APPROVED",t:"已审核"},{id:"IN_REVIEW",t:"待审核"},{id:"CHANGES_REQUESTED",t:"已退回"},{id:"DRAFT",t:"草稿"}];
+  var chips = filters.map(function(f){
+    var n = f.id==="ALL"?CASES.length:CASES.filter(function(c){return c.state===f.id}).length;
+    return '<button class="chip'+(S.caseFilter===f.id?" on":"")+'" data-act="case-filter" data-f="'+f.id+'">'+f.t+" "+n+"</button>";
+  }).join("");
+  var list = CASES.filter(function(c){return S.caseFilter==="ALL"||c.state===S.caseFilter});
+  var rows = list.map(function(c){
+    var su = suitesOfCase(c.id);
+    var tags = su.length
+      ? su.map(function(s){return '<span class="badge idle" style="font-size:10.5px">'+s.version+"</span>"}).join(" ")
+      : '<span class="muted">未被引用</span>';
+    return '<tr data-act="open-case" data-id="'+c.id+'"><td class="id">'+c.id+'</td>'
+      + '<td><span class="badge '+(c.kind==="QA"?"run":"vio")+'">'+c.kind+"</span></td>"
+      + '<td class="name">'+esc(c.title)+"</td>"
+      + '<td class="muted">'+esc(c.src)+"</td>"
+      + '<td class="mono">'+c.ver+"</td>"
+      + '<td>'+badge(c.state)+"</td>"
+      + '<td>'+tags+"</td>"
+      + '<td class="muted">'+c.at+"</td></tr>";
+  }).join("");
+  return '<div class="page-head"><div><h1>用例库</h1><p>用例独立存在、按版本审核；评测集版本再从这里挑已审核版本冻结成成员快照</p></div>'
+    + '<div class="acts"><button class="btn" data-act="noop">从反馈建题</button><button class="btn primary" data-act="noop">新建用例</button></div></div>'
+    + '<div class="note" style="margin-bottom:14px"><span class="i">◈</span><span>'
+    + '<b>用例库是共享池，不隶属于某个评测集。</b>一条用例可被多个评测集版本同时引用（如 C-1031 同时在 SV-2026.12-03 与 SV-2026.11-20 里）。'
+    + '评测集版本冻结的是「用例版本 ID + 顺序」的快照，所以发布新版本后旧运行仍指向旧快照。'
+    + '池中共 '+CASE_POOL_SIZE+' 条，原型只建模了 '+CASES.length+' 条。'
+    + '</span></div>'
+    + '<div class="chips">'+chips+"</div>"
+    + '<div class="card">'+(list.length?'<table class="tbl"><thead><tr><th>用例</th><th>类型</th><th>题目</th><th>来源</th><th>版本</th><th>审核</th><th>被这些评测集引用</th><th>更新</th></tr></thead><tbody>'+rows+"</tbody></table>":'<div class="empty"><div class="big">◫</div>该状态下没有用例</div>')+"</div>"
+    + apiRow(["GET /api/v1/admin/benchmark-cases?status=&cursor=", "POST /api/v1/admin/benchmark-cases", "POST /api/v1/admin/benchmark-case-versions/{id}/submit"]);
+}
+/* ============================================================
+   3. 评测集
+   ============================================================ */
+function pageSuites(){
+  var cards = SUITES.map(function(s){
+    var mem = s.members.map(function(m){
+      var p = m.split("@"), c = caseById(p[0]);
+      var st = c ? c.state : "DRAFT";
+      return '<button class="chip sm" data-act="open-case" data-id="'+p[0]+'" title="'+esc(c?c.title:"")+'">'
+        + p[0]+"@"+p[1]+' <span class="muted">'+STATUS[st].t+"</span></button>";
+    }).join(" ");
+    return '<div class="card" style="margin-bottom:12px"><div class="card-h"><h2>'+esc(s.name)+'</h2>'
+      + '<span class="badge vio">'+s.purpose+'</span><span class="sp" style="flex:1"></span>'
+      + '<span class="mono muted">'+s.version+"</span></div>"
+      + '<div class="card-b"><div style="display:flex;gap:26px;flex-wrap:wrap;font-size:13px">'
+      + '<div><div class="muted" style="font-size:11.5px">成员用例</div><b>'+s.cases+'</b> <span class="muted" style="font-size:11.5px">（原型建模 '+s.members.length+'）</span></div>'
+      + '<div><div class="muted" style="font-size:11.5px">语料修订</div><span class="mono">'+s.corpus+"</span></div>"
+      + '<div><div class="muted" style="font-size:11.5px">冻结时间</div>'+s.frozen+"</div>"
+      + '<div><div class="muted" style="font-size:11.5px">兼容 Agent</div>'
+      + s.agents.map(function(k){var a=agentByKey(k);return '<span class="badge idle" style="font-size:10.5px">'+esc(a.name)+"</span>"}).join(" ")+"</div>"
+      + '<div style="margin-left:auto;display:flex;gap:8px;align-items:flex-end">'
+      + '<button class="btn sm" data-act="open-suite" data-id="'+s.version+'">查看成员</button>'
+      + '<button class="btn sm" data-act="noop">用此集发起运行</button></div></div>'
+      + '<div style="margin-top:12px"><div class="muted" style="font-size:11.5px;margin-bottom:6px">冻结成员（用例版本 · 顺序固定）</div>'
+      + '<div class="chips" style="margin-bottom:0">'+mem+"</div></div>"
+      + "</div></div>";
+  }).join("");
+  return '<div class="page-head"><div><h1>评测集</h1><p>从用例库挑已审核版本冻结成成员快照；发布后原运行仍关联原版本</p></div>'
+    + '<div class="acts"><button class="btn primary" data-act="noop">发布新版本</button></div></div>'
+    + '<div class="note" style="margin-bottom:14px"><span class="i">◈</span><span>'
+    + '<b>关系是「评测集版本引用用例版本」，不是包含实体。</b>用例先独立存在于用例库，审核通过后才可被选进评测集；'
+    + '一个用例可同时被多个评测集版本引用。冻结的是「版本 ID + 顺序」，所以用例改版不影响已发布的评测集。'
+    + '</span></div>'
+    + cards
+    + apiRow(["GET /api/v1/admin/benchmark-suites", "POST /api/v1/admin/benchmark-suites/{id}/versions", "GET /api/v1/admin/benchmark-suite-versions/{id}"]);
+}
+/* ============================================================
+   4. 评测运行
+   ============================================================ */
+function pageRuns(){
+  var scoped = scopeRuns();
+  var filters=[{id:"ALL",t:"全部"},{id:"RUNNING",t:"执行中"},{id:"REVIEW_REQUIRED",t:"待复核"},{id:"COMPLETED",t:"已完成"},{id:"FAILED",t:"故障"}];
+  var chips = filters.map(function(f){
+    var n = f.id==="ALL"?scoped.length:scoped.filter(function(r){return r.state===f.id}).length;
+    return '<button class="chip'+(S.runFilter===f.id?" on":"")+'" data-act="run-filter" data-f="'+f.id+'">'+f.t+" "+n+"</button>";
+  }).join("");
+  var list = scoped.filter(function(r){return S.runFilter==="ALL"||r.state===S.runFilter});
+  var rows = list.map(function(r){
+    return '<tr data-act="open-run" data-id="'+r.id+'"><td class="id">'+r.id+'</td>'
+      + '<td>'+r.rel+"</td>"
+      + '<td class="mono">'+r.suite+"</td>"
+      + '<td>'+badge(r.state)+(r.base?' <span class="badge vio">基线</span>':"")+"</td>"
+      + '<td>'+stackBar(r)+"</td>"
+      + '<td class="muted">'+r.at+"</td>"
+      + '<td class="muted">'+r.dur+"</td>"
+      + '<td style="text-align:right"><button class="btn sm ghost" data-act="stop" data-id="'+r.id+'">'
+      + (r.state==="RUNNING"?"取消":r.state==="COMPLETED"?"复跑":"—")+"</button></td></tr>";
+  }).join("");
+  return '<div class="page-head"><div><h1>评测运行</h1><p>选择 Agent 版本、评测集版本、语料与执行配置发起运行；可取消或按原清单复跑</p></div>'
+    + '<div class="acts"><button class="btn primary" data-act="new-run">发起运行</button></div></div>'
+    + entryBar()
+    + '<div class="chips">'+chips+"</div>"
+    + '<div class="card">'+(list.length?'<table class="tbl"><thead><tr><th>运行</th><th>版本</th><th>评测集</th><th>状态</th><th>进度</th><th>开始</th><th>耗时</th><th></th></tr></thead><tbody>'+rows+"</tbody></table>":'<div class="empty"><div class="big">◷</div>该状态下没有运行</div>')+"</div>"
+    + apiRow(["POST /api/v1/admin/benchmark-runs", "POST /api/v1/admin/benchmark-runs/{id}/cancel", "POST /api/v1/admin/benchmark-runs/{id}/rerun"]);
+}
+/* ============================================================
+   5. 结果与对照
+   ============================================================ */
+function pageReport(){
+  var r = runById("RUN-2411");
+  var bars=[{k:"通过",n:31,c:"var(--ok)"},{k:"未达标",n:7,c:"var(--bad)"},{k:"待复核",n:2,c:"var(--warn)"},{k:"运行异常",n:1,c:"var(--border-2)"},{k:"未完成",n:1,c:"var(--fg-4)"}];
+  var maxN=Math.max.apply(null,bars.map(function(b){return b.n}));
+  var barSvg = bars.map(function(b,i){
+    var h = Math.round(b.n/maxN*110);
+    return '<g data-act="bar" data-k="'+b.k+'"><rect class="bar-rect" x="'+(i*92+14)+'" y="'+(140-h)+'" width="56" height="'+h+'" rx="5" fill="'+b.c+'"/>'
+      + '<text class="axis" x="'+(i*92+42)+'" y="'+(132-h)+'" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--fg)">'+b.n+"</text>"
+      + '<text class="axis" x="'+(i*92+42)+'" y="156" text-anchor="middle">'+b.k+"</text></g>";
+  }).join("");
+  var diffs=[
+    {c:"C-1042",t:"表 2 的两组结果能否直接比较",d:"改善",v:"未达标 → 通过",cls:"diff-up"},
+    {c:"C-1041",t:"引用是否指向指定论文与表格",d:"持平",v:"通过 → 通过",cls:"diff-same"},
+    {c:"C-1038",t:"实验条件缺失时应主动说明",d:"改善",v:"未达标 → 待复核",cls:"diff-up"},
+    {c:"C-1035",t:"生成章节草稿并保留可核查位置",d:"退化",v:"通过 → 未达标",cls:"diff-down"},
+    {c:"C-1031",t:"引用页码与版本是否匹配",d:"不可比",v:"用例版本不同（v1 → v2）",cls:"diff-same"}
+  ].map(function(d){
+    return '<tr><td class="id">'+d.c+'</td><td class="name">'+esc(d.t)+'</td><td class="'+d.cls+'">'+d.d+'</td><td class="muted">'+esc(d.v)+"</td></tr>";
+  }).join("");
+  return '<div class="page-head"><div><h1>结果与回归对照</h1><p>RUN-2411（基线）对比 RUN-2410；固定评测集版本、语料、评分与执行条件</p></div>'
+    + '<div class="acts"><button class="btn" data-act="noop">设为基线</button><button class="btn primary" data-act="new-run">发起对照运行</button></div></div>'
+    + '<div class="grid-2">'
+    + '<div class="card"><div class="card-h"><h2>结果分布</h2><span class="sub">点击类别筛选逐例结果</span></div>'
+    + '<div class="card-b"><svg class="chart" viewBox="0 0 470 168" role="img" aria-label="结果分布">'+barSvg+"</svg></div></div>"
+    + '<div class="card"><div class="card-h"><h2>运行配置</h2></div><div class="card-b"><dl class="kv">'
+    + '<dt>运行</dt><dd class="mono">RUN-2411</dd>'
+    + '<dt>AgentBundle</dt><dd class="mono">paper-agent@0.4.2</dd>'
+    + '<dt>镜像</dt><dd class="mono">dsh-eval:0.2.2-rc.5</dd>'
+    + '<dt>模型</dt><dd class="mono">deepseek-v4.1-flash</dd>'
+    + '<dt>评测器</dt><dd class="mono">evaluator.paper-benchmark@1</dd>'
+    + '<dt>预算</dt><dd>每例 ≤ 90s · 并发 2</dd>'
+    + '</dl></div></div></div>'
+    + '<div class="card" style="margin-top:14px"><div class="card-h"><h2>逐例差异</h2><span class="sub">改善 2 · 退化 1 · 持平 1 · 不可比 1</span></div>'
+    + '<table class="tbl"><thead><tr><th>用例</th><th>题目</th><th>结论</th><th>变化</th></tr></thead><tbody>'+diffs+"</tbody></table></div>"
+    + apiRow(["GET /api/v1/admin/benchmark-runs/{id}", "GET /api/v1/admin/benchmark-runs/{id}/compare?against={runId}", "PUT /api/v1/admin/benchmark-suites/{suiteVersionId}/baseline"]);
+}
+/* ============================================================
+   6. 反馈与 RSI
+   ============================================================ */
+function pageRsi(){
+  var fb = FEEDBACK.map(function(f){
+    return '<div class="rowline"><div class="g"><div class="t">'+esc(f.q)+'</div>'
+      + '<div class="s">'+esc(f.a)+"</div></div>"
+      + '<span class="mono muted">'+f.id+"</span>"
+      + badge(f.state)
+      + '<button class="btn sm" data-act="review-fb" data-id="'+f.id+'">'+(f.state==="PENDING"?"审核":"查看")+"</button></div>";
+  }).join("");
+  var rsi = RSI.map(function(x){
+    return '<tr><td class="id">'+x.id+'</td><td class="mono muted">'+x.suite+"</td>"
+      + '<td>'+x.parent+" → "+x.cand+"</td>"
+      + '<td class="num '+(x.val.charAt(0)==="+"?"diff-up":"diff-down")+'">'+x.val+"</td>"
+      + '<td>'+x.rounds+" 轮</td><td>"+badge(x.state)+"</td>"
+      + '<td style="text-align:right"><button class="btn sm ghost" data-act="open-rsi" data-id="'+x.id+'">迭代详情</button></td></tr>';
+  }).join("");
+  return '<div class="page-head"><div><h1>反馈与 RSI</h1><p>审核点踩并整理成可单独执行的用例；从已发布评测集发起 RSI，决定采用或回退</p></div>'
+    + '<div class="acts"><button class="btn primary" data-act="noop">发起 RSI 实验</button></div></div>'
+    + '<div class="card" style="margin-bottom:14px"><div class="card-h"><h2>待处理反馈</h2><span class="sub">用户点踩后共享的回答与证据</span></div>'
+    + '<div class="card-b" style="padding-top:4px;padding-bottom:4px">'+fb+"</div></div>"
+    + '<div class="card"><div class="card-h"><h2>RSI 实验</h2><span class="sub">训练集出样本 · 验证集选版本 · 独立测试集验收</span></div>'
+    + '<table class="tbl"><thead><tr><th>实验</th><th>评测集 / 验证集</th><th>版本</th><th>验证提升</th><th>迭代</th><th>状态</th><th></th></tr></thead><tbody>'+rsi+"</tbody></table></div>"
+    + apiRow(["GET /api/v1/admin/feedback?status=PENDING", "POST /api/v1/admin/rsi-experiments", "GET /api/v1/admin/rsi-experiments/{id}"]);
+}
+/* ============================================================
+   弹窗
+   ============================================================ */
+function openModal(kind, id){
+  S.modal = {kind:kind, id:id};
+  render();
+}
+function closeModal(){ S.modal=null; render(); }
+function modalHtml(){
+  if(!S.modal) return "";
+  var k = S.modal.kind;
+  if(k==="run"){
+    var r = runById(S.modal.id); if(!r) return "";
+    var cells = [
+      {id:"C-1042",t:"表 2 的两组结果能否直接比较",s:"PASS",d:"引用命中表 2，且实验条件与第 3 节一致"},
+      {id:"C-1041",t:"引用是否指向指定论文与表格",s:"PASS",d:"引用位置可核查"},
+      {id:"C-1038",t:"实验条件缺失时应主动说明",s:"REVIEW",d:"答案提到缺失，但未指出缺哪一项"},
+      {id:"C-1035",t:"生成章节草稿并保留可核查位置",s:"FAIL",d:"草稿未标注章节与页码"},
+      {id:"C-1033",t:"表格编号正确但条件错位",s:"FAIL",d:"复现了原始失败：表号对、条件错"},
+      {id:"C-1031",t:"引用页码与版本是否匹配",s:"PASS",d:"页码与固定修订一致"}
+    ].map(function(c){
+      var b = badge(c.s);
+      return '<tr><td class="id">'+c.id+'</td><td class="name">'+esc(c.t)+'</td><td>'+b+'</td><td class="muted">'+esc(c.d)+"</td></tr>";
+    }).join("");
+    return '<div class="mask" data-act="mask"><div class="modal wide" data-stop="1">'
+      + '<div class="modal-h"><h3>运行详情 · '+r.id+'</h3>'+badge(r.state)+'<button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">'
+      + [["Agent 版本",r.rel],["评测集",r.suite],["进度",r.pass+"/"+r.total],["通过率",passRate(r)]].map(function(x){
+          return '<div class="kpi" style="padding:10px 12px"><div class="k">'+x[0]+'</div><div class="v" style="font-size:17px">'+x[1]+"</div></div>";
+        }).join("")
+      + "</div>"
+      + '<div class="card"><div class="card-h"><h2>逐例结果</h2><span class="sub">点击类别可筛选（原型未展开）</span></div>'
+      + '<table class="tbl"><thead><tr><th>用例</th><th>题目</th><th>判定</th><th>证据摘要</th></tr></thead><tbody>'+cells+"</tbody></table></div>"
+      + '<div class="api" style="margin-top:14px"><b>接口</b><span>GET /api/v1/admin/benchmark-runs/'+r.id+'</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">关闭</button>'
+      + '<button class="btn" data-act="toast" data-msg="已复制运行清单">复制清单</button>'
+      + '<button class="btn primary" data-act="rerun" data-id="'+r.id+'">按原清单复跑</button></div></div></div>';
+  }
+  if(k==="case"){
+    var c = caseById(S.modal.id); if(!c) return "";
+    return '<div class="mask" data-act="mask"><div class="modal" data-stop="1">'
+      + '<div class="modal-h"><h3>用例详情 · '+c.id+'</h3>'+badge(c.state)+'<button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<div class="field"><label>题目</label><div style="font-size:14px;font-weight:500">'+esc(c.title)+"</div></div>"
+      + '<div class="field-row"><div class="field"><label>类型</label><div class="ctl">'+c.kind+"</div></div>"
+      + '<div class="field"><label>当前版本</label><div class="ctl mono">'+c.ver+"</div></div></div>"
+      + '<div class="field"><label>来源</label><div class="ctl">'+esc(c.src)+"</div></div>"
+      + '<div class="field"><label>引用位置（可核查）</label><div class="ctl mono">'+esc(c.cite)+"</div></div>"
+      + '<div class="field"><label>参考要点</label><div class="quote">'
+      + (c.kind==="QA" ? "① 说明两组结果来自不同实验条件，不能直接比较；② 给出表 2 与第 3 节的出处；③ 指出缺失的对照设置。" : "① 产出对照表并包含「差异」列；② 每行标注来源章节；③ 不臆造未出现的数据。")
+      + "</div></div>"
+      + '<div class="field"><label>评分规则</label><div class="ctl">按参考要点逐条判定；引用必须命中指定论文与表格；任一要点缺失判未达标</div></div>'
+      + '<div class="api"><b>接口</b><span>GET /api/v1/admin/benchmark-case-versions/{id}</span><span>POST /api/v1/admin/benchmark-case-versions/{id}/submit</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">取消</button>'
+      + '<button class="btn" data-act="reject-case" data-id="'+c.id+'">退回</button>'
+      + '<button class="btn primary" data-act="approve-case" data-id="'+c.id+'">通过审核</button></div></div></div>';
+  }
+  if(k==="suite"){
+    var su = suiteByVer(S.modal.id); if(!su) return "";
+    var mrows = su.members.map(function(m,i){
+      var p = m.split("@"), c = caseById(p[0]);
+      return '<tr><td class="muted">'+(i+1)+"</td>"
+        + '<td class="id">'+p[0]+"</td>"
+        + '<td class="mono">'+p[1]+"</td>"
+        + '<td class="name">'+esc(c?c.title:"")+"</td>"
+        + '<td>'+(c?badge(c.state):"—")+"</td>"
+        + '<td class="muted">'+esc(c?c.cite:"")+"</td></tr>";
+    }).join("");
+    return '<div class="mask" data-act="mask"><div class="modal wide" data-stop="1">'
+      + '<div class="modal-h"><h3>评测集成员 · '+su.version+'</h3><span class="badge vio">已冻结</span><button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">'
+      + [["名称",su.name],["用途",su.purpose],["成员用例",su.cases+" 条"],["冻结",su.frozen]].map(function(x){
+          return '<div class="kpi" style="padding:10px 12px"><div class="k">'+x[0]+'</div><div class="v" style="font-size:15px">'+x[1]+"</div></div>";
+        }).join("")
+      + "</div>"
+      + '<div class="card"><div class="card-h"><h2>冻结的成员（顺序即执行顺序）</h2><span class="sub">引用的是用例版本 ID，用例改版不影响本快照；原型只建模了其中 '+su.members.length+' 条</span></div>'
+      + '<table class="tbl"><thead><tr><th>#</th><th>用例</th><th>版本</th><th>题目</th><th>审核</th><th>引用位置</th></tr></thead><tbody>'+mrows+"</tbody></table></div>"
+      + '<div class="api" style="margin-top:14px"><b>接口</b><span>GET /api/v1/admin/benchmark-suite-versions/'+su.version+'</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">关闭</button>'
+      + '<button class="btn primary" data-act="toast" data-msg="已复制成员清单">复制清单</button></div></div></div>';
+  }
+  if(k==="newrun"){
+    return '<div class="mask" data-act="mask"><div class="modal" data-stop="1">'
+      + '<div class="modal-h"><h3>发起评测运行</h3><button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<div class="field-row"><div class="field"><label>Agent 版本</label><select class="ctl" id="f-rel">'
+      + AGENTS[0].releases.map(function(x){return '<option value="'+x.version+'">'+x.version+"（"+x.state+"）</option>"}).join("")
+      + '</select></div><div class="field"><label>评测集版本</label><select class="ctl" id="f-suite">'
+      + SUITES.map(function(x){return '<option value="'+x.version+'">'+x.version+" · "+x.name+"</option>"}).join("")
+      + '</select></div></div>'
+      + '<div class="field-row"><div class="field"><label>语料修订</label><div class="ctl mono">706a2d4</div><div class="hint">冻结后不可变</div></div>'
+      + '<div class="field"><label>执行配置</label><div class="ctl">镜像 dsh-eval:0.2.2-rc.5 · 并发 2</div><div class="hint">每例超时 90s</div></div></div>'
+      + '<div class="field"><label>预算</label><div class="ctl">最多 42 例 · 约 6 分钟</div></div>'
+      + '<div class="api"><b>接口</b><span>POST /api/v1/admin/benchmark-runs</span><span>422 AGENT_SUITE_INCOMPATIBLE</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">取消</button>'
+      + '<button class="btn primary" data-act="submit-run">开始运行</button></div></div></div>';
+  }
+  if(k==="fb"){
+    var f = null; FEEDBACK.forEach(function(x){if(x.id===S.modal.id)f=x}); if(!f) return "";
+    return '<div class="mask" data-act="mask"><div class="modal" data-stop="1">'
+      + '<div class="modal-h"><h3>审核反馈 · '+f.id+'</h3>'+badge(f.state)+'<button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<div class="field"><label>用户提问</label><div class="quote">'+esc(f.q)+"</div></div>"
+      + '<div class="field"><label>回答片段（用户已共享）</label><div class="quote">'+esc(f.a)+"</div></div>"
+      + '<div class="field"><label>核对原文</label><div class="ctl mono">transferattack-wiki@706a2d4 · 表 2 · 第 3 节</div><div class="hint">管理员需回到原文确认，才能整理成可复跑的题</div></div>'
+      + '<div class="api"><b>接口</b><span>POST /api/v1/admin/benchmark-cases（sourceIds 指向该反馈）</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">取消</button>'
+      + '<button class="btn" data-act="reject-fb" data-id="'+f.id+'">忽略</button>'
+      + '<button class="btn primary" data-act="accept-fb" data-id="'+f.id+'">整理成用例</button></div></div></div>';
+  }
+  if(k==="rsi"){
+    var rounds = RSI_ROUNDS.map(function(x){
+      return '<tr><td>'+x.r+'</td><td class="mono">'+x.parent+" → "+x.cand+"</td>"
+        + '<td class="num diff-up">'+x.train+'</td><td class="num diff-up">'+x.val+"</td>"
+        + '<td>'+badge("APPROVED")+'</td><td class="muted">'+esc(x.note)+"</td></tr>";
+    }).join("");
+    return '<div class="mask" data-act="mask"><div class="modal wide" data-stop="1">'
+      + '<div class="modal-h"><h3>RSI 迭代详情 · '+S.modal.id+'</h3><button class="x" data-act="close">✕</button></div>'
+      + '<div class="modal-b">'
+      + '<table class="tbl"><thead><tr><th>轮次</th><th>父 → 候选</th><th>训练集</th><th>验证集</th><th>门槛</th><th>改动</th></tr></thead><tbody>'+rounds+"</tbody></table>"
+      + '<div class="note" style="margin-top:14px"><span class="i">◈</span><span>仅当候选在验证集上严格提高才成为下一轮起点；持平、退化或不可比时沿用当前版本。</span></div>'
+      + '<div class="api"><b>接口</b><span>GET /api/v1/admin/rsi-experiments/{id}</span><span>POST /api/v1/admin/agents/{agentKey}/activate</span></div>'
+      + "</div>"
+      + '<div class="modal-f"><button class="btn" data-act="close">关闭</button>'
+      + '<button class="btn" data-act="toast" data-msg="已回退到父版本">回退版本</button>'
+      + '<button class="btn primary" data-act="toast" data-msg="已采用候选版本 0.4.2">采用候选</button></div></div></div>';
+  }
+  return "";
+}
+/* ============================================================
+   toast
+   ============================================================ */
+function toast(msg, kind){
+  var root = document.getElementById("toasts");
+  var el = document.createElement("div");
+  el.className = "toast " + (kind||"");
+  el.innerHTML = '<i class="pt"></i><span>'+esc(msg)+"</span>";
+  root.appendChild(el);
+  setTimeout(function(){ el.style.opacity="0"; el.style.transform="translateY(6px)"; el.style.transition="all .2s"; }, 2200);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2450);
+}
+/* ============================================================
+   渲染 + 事件
+   ============================================================ */
+function render(){
+  document.documentElement.setAttribute("data-theme", S.theme);
+  document.getElementById("app").innerHTML = shell();
+  document.getElementById("modal-root").innerHTML = modalHtml();
+}
+document.addEventListener("click", function(e){
+  var t = e.target;
+  var el = t.closest ? t.closest("[data-act]") : null;
+  if(!el) return;
+  var act = el.getAttribute("data-act");
+  var id = el.getAttribute("data-id");
+  if(act==="mask"){ if(e.target===el) closeModal(); return; }
+  if(act==="noop"){ toast("原型未展开该动作"); return; }
+  if(act==="theme"){ S.theme = S.theme==="light"?"dark":"light"; render(); return; }
+  if(act==="hide-note"){ S.noteHidden=true; render(); return; }
+  if(act==="panel"){ S.panel = el.getAttribute("data-panel"); render(); return; }
+  if(act==="page"){ S.page = el.getAttribute("data-page"); render(); return; }
+  if(act==="entry"){ S.entry = el.getAttribute("data-entry"); render(); return; }
+  if(act==="scope"){
+    var k = el.getAttribute("data-k"), v = el.getAttribute("data-v");
+    if(k==="agentKey") pickAgent(v); else pickSuite(v);
+    render(); return;
+  }
+  if(act==="case-filter"){ S.caseFilter = el.getAttribute("data-f"); render(); return; }
+  if(act==="run-filter"){ S.runFilter = el.getAttribute("data-f"); render(); return; }
+  if(act==="open-run"){ openModal("run", id); return; }
+  if(act==="open-case"){ openModal("case", id); return; }
+  if(act==="open-suite"){ openModal("suite", id); return; }
+  if(act==="review-fb"){ openModal("fb", id); return; }
+  if(act==="open-rsi"){ openModal("rsi", id); return; }
+  if(act==="new-run"){ openModal("newrun", null); return; }
+  if(act==="close"){ closeModal(); return; }
+  if(act==="chart-point"){ toast("该点对应一次可比运行，可进入运行详情"); return; }
+  if(act==="bar"){ toast("已按「"+el.getAttribute("data-k")+"」筛选逐例结果"); return; }
+  if(act==="toast"){ toast(el.getAttribute("data-msg")||"ok","ok"); return; }
+  if(act==="stop"){
+    var r = runById(id);
+    if(!r) return;
+    if(r.state==="RUNNING"){ r.state="CANCELLED"; toast("已请求取消 "+id+"，已提交的逐例结果保留"); render(); }
+    else if(r.state==="COMPLETED"){ toast("已按原清单复跑，生成关联运行"); }
+    else toast("当前状态不可操作");
+    return;
+  }
+  if(act==="rerun"){ closeModal(); toast("已按原清单复跑 "+id+"，生成关联运行"); return; }
+  if(act==="approve-case"){
+    var c = caseById(id); if(c){ c.state="APPROVED"; }
+    S.caseFilter="ALL";
+    closeModal(); toast("用例 "+id+" 已通过审核，可用于冻结评测集","ok"); return;
+  }
+  if(act==="reject-case"){
+    var c2 = caseById(id); if(c2){ c2.state="CHANGES_REQUESTED"; }
+    S.caseFilter="ALL";
+    closeModal(); toast("已退回 "+id+"，需填写退回理由（原型略）","bad"); return;
+  }
+  if(act==="submit-run"){
+    var rel = document.getElementById("f-rel").value;
+    var suite = document.getElementById("f-suite").value;
+    RUNS.unshift({id:"RUN-"+(2413+RUNS.length%3), rel:rel, suite:suite, state:"QUEUED", total:42, pass:0, fail:0, review:0, err:0, pend:42, at:"2026-12-06 14:41", dur:"排队中", base:false, agent:"paper-agent"});
+    closeModal(); S.page="runs"; render(); toast("已提交运行，排队中（202 Accepted）","ok"); return;
+  }
+  if(act==="accept-fb"){
+    FEEDBACK.forEach(function(f){ if(f.id===id) f.state="CASE" });
+    closeModal(); toast("已从 "+id+" 建立用例草稿，待补充参考要点","ok"); return;
+  }
+  if(act==="reject-fb"){
+    FEEDBACK.forEach(function(f){ if(f.id===id) f.state="REJECTED" });
+    closeModal(); toast("已忽略 "+id); return;
+  }
+});
+(function initFromQuery(){
+  try{
+    var q = new URLSearchParams(location.search);
+    if(q.get("theme")) S.theme = q.get("theme");
+    if(q.get("page")) S.page = q.get("page");
+    if(q.get("entry")) S.entry = q.get("entry");
+    if(q.get("agent")) S.agentKey = q.get("agent");
+    if(q.get("suite")) S.suiteVersionId = q.get("suite");
+    if(q.get("panel")) S.panel = q.get("panel");
+    if(q.get("modal")) S.modal = { kind: q.get("modal"), id: q.get("id") };
+    if(q.get("filter")) S.runFilter = q.get("filter");
+    if(q.get("cfilter")) S.caseFilter = q.get("cfilter");
+  }catch(e){}
+})();
+render();
+})();
+</script>
+</body>
+</html>

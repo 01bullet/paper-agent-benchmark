@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>t</title>
+<iframe id="f" src="benchmark-console.html?page=overview" style="width:1200px;height:800px;border:0"></iframe>
+<pre id="out">pending</pre>
+<script>
+var log=[];
+function ok(n,c){log.push((c?"PASS ":"FAIL ")+n)}
+function qa(sel){return Array.prototype.slice.call(document.getElementById("f").contentDocument.querySelectorAll(sel))}
+function byText(sel,txt){return qa(sel).filter(function(b){return b.textContent.indexOf(txt)>=0})[0]}
+function tab(i){qa(".tabs button")[i].click()}
+document.getElementById("f").onload=function(){
+  try{
+    var d=document.getElementById("f").contentDocument;
+    ok("app mounted (6 tabs)", !!d.querySelector(".app .sb") && qa(".tabs button").length===6);
+    tab(3);
+    ok("tab -> runs", d.querySelector(".page-head h1").textContent.indexOf("评测运行")===0);
+    d.querySelector("tbody tr[data-id='RUN-2411']").click();
+    ok("row -> modal RUN-2411", !!d.querySelector(".modal") && d.querySelector(".modal-h h3").textContent.indexOf("RUN-2411")>=0);
+    ok("verdict badges per case", qa(".modal .badge.ok").length>0 && qa(".modal .badge.bad").length>0);
+    byText(".modal-f .btn","复跑").click();
+    ok("rerun closes modal + toast", !d.querySelector(".modal") && !!d.querySelector(".toast"));
+    tab(1);
+    ok("tab -> cases", d.querySelector(".page-head h1").textContent.indexOf("用例库")===0);
+    byText(".chip","待审核").click();
+    ok("case filter -> 1 row", qa("tbody tr").length===1);
+    qa("tbody tr")[0].click();
+    byText(".modal-f .btn","通过审核").click();
+    ok("approve case persists", qa(".badge.ok").length>0 && !d.querySelector(".modal"));
+    tab(5);
+    ok("tab -> rsi", d.querySelector(".page-head h1").textContent.indexOf("反馈与 RSI")===0);
+    qa("[data-act=review-fb]")[0].click();
+    byText(".modal-f .btn","整理成用例").click();
+    ok("feedback -> case badge", qa(".rowline .badge.ok").length>0);
+    tab(3);
+    qa("[data-act=theme]")[0].click();
+    ok("theme toggle -> dark", d.documentElement.getAttribute("data-theme")==="dark");
+    var before=qa("tbody tr").length;
+    qa("[data-act=new-run]")[0].click();
+    ok("new run modal opens", !!d.querySelector("#f-suite"));
+    byText(".modal-f .btn","开始运行").click();
+    ok("submit run -> new row", qa("tbody tr").length===before+1);
+    qa("tbody tr")[0].click();
+    ok("new row state QUEUED", d.querySelector(".modal .badge").textContent.indexOf("排队")>=0);
+    byText(".modal-f .btn","关闭").click();
+    tab(1);
+    var tags=qa("tbody tr .badge.idle");
+    ok("case lists its suites", tags.length>0 && tags.some(function(t){return /SV-2026/.test(t.textContent)}));
+    tab(2);
+    var mem=qa(".chip.sm");
+    ok("suite lists frozen members", mem.length>0 && mem.some(function(m){return /@v\d/.test(m.textContent)}));
+    qa("[data-act=open-suite]")[0].click();
+    ok("suite member modal opens", !!d.querySelector(".modal") && /冻结的成员/.test(d.querySelector(".modal").textContent));
+  }catch(e){ log.push("ERROR "+e.message); }
+  document.getElementById("out").textContent=log.join(" | ");
+};
+</script>
