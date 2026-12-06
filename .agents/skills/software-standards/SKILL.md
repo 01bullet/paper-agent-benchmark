@@ -1,6 +1,6 @@
 ---
 name: software-standards
-description: 在 paper-agent 中采用或核对项目软件规范，涵盖 Git 分支、提交、PR 和冲突处理，L1–L4 用户确认边界，代码评审、构建依赖、接口与数据兼容、安全隐私，以及 OpenSpec 和 Spec Kit 的开发工作流。
+description: 在 paper-agent 中采用或核对项目软件规范，涵盖 Git 分支、提交、PR 和冲突处理，L1–L4 用户确认边界，DSH 镜像与源码修改，代码评审、构建依赖、接口与数据兼容、安全隐私，以及 OpenSpec 和 Spec Kit 的开发工作流。
 ---
 
 # software规范标准
@@ -24,6 +24,8 @@ description: 在 paper-agent 中采用或核对项目软件规范，涵盖 Git �
 本仓库默认使用 `main`、`dev` 和个人 `feature`。其中 `dev` 承担 Git Flow 中 `develop` 的职责。`main` 和 `dev` 通过 PR/MR 合并。小需求沿用当前分支，通过 Spec Kit 规格目录区分。
 
 涉及暂存、提交、分支操作、PR/MR、合并或冲突时，先按 L1–L4 确定授权范围，再应用完整 Git 规范。团队需要临时分支时，按工作类型选择 `feature/`、`hotfix/` 或 `release/`。[Git 规范](references/git.md)
+
+涉及 DSH 时，区分 `dsh-mirror` 官方历史同步、`vendor/dsh/` 官方快照更新和项目补丁。拟修改 DSH 上游源码时，先说明拟改文件、官方扩展点不足之处、影响和验证方式，取得用户明确确认后再编辑。[DSH 维护方式](../../../vendor/README.md)
 
 ## 推荐开发工作流
 

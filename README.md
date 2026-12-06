@@ -148,6 +148,7 @@ GitHub 不能内嵌交互 HTML，所以上面是静态预览、点击进入 HTML
 - [本机与云端 API、开发端口](openspec/changes/paper-agent-benchmark-platform/development/agent-access/api.md)
 - [本机知识库与语料版本](wiki/README.md)
 - [骨架启动与 ARSI 验证](workers/rsi/README.md)
+- [DSH 源码版本与镜像维护](vendor/README.md)
 
 ### 项目开发规范
 

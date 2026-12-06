@@ -45,6 +45,8 @@
 
 DSH 本次调研基线是 `da0d9842537f`，对应 npm `alpha` 的 `0.2.3-alpha.4`。npm `latest` 查询为 `0.2.2-rc.5`。调研基线要求 Node `^24.22.3 || >=26.13.1`，仓库清单使用 `pnpm@11.28.5`。实施锁定实际通过验收的 DSH、SDK、插件包、Electron 壳和运行工具及摘要，分别验证安装版和 Linux Web。ARSI 继续以 `25905ecc6af6` 为调研基线，构建时核对其 Node 与依赖约束。[DSH 清单](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/package.json) · [DSH CLI](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/apps/cli/package.json) · [ARSI 清单](https://github.com/ARSI-LAB/ARSI/blob/25905ecc6af69b17549a7cf0f6956fc380d621fd/package.json)
 
+开发快照从已经用于插件预览和 AgentBundle 试装的 `0.2.2-rc.5` 开始，固定在 `vendor/dsh/`。更新 `dsh-mirror` 只同步官方历史。切换项目使用版本时，同步更新锁定文件和相关制品配置，并复验客户端插件、论文运行器和云端评测。[DSH 版本与维护方式](../../../vendor/README.md)
+
 Spring Cloud Alibaba 官方矩阵示例为 Alibaba `2025.1.0.0`、Spring Cloud `2025.1.0`、Spring Boot `4.0.0`、Nacos `3.1.1`。实施时锁定配套补丁版本，并用真实 Nacos 验证注册和重连。[Spring Cloud Alibaba 版本矩阵](https://sca.aliyun.com/en/docs/2025.x/overview/version-explain/)
 
 ### Spring Cloud 微服务挂载

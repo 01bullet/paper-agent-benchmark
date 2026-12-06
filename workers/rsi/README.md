@@ -33,6 +33,8 @@ java -jar services/agents/paper-agent/paper-agent-app/target/paper-agent-app-0.1
 
 在仓库根目录，用 DSH `0.2.2-rc.5` 和 pnpm 在独立的临时 DSH home 验证挂载。预览只显示本机演示文字。管理员入口、数据和权限校验由正式插件的 Spec Kit 实现交付。
 
+同版本的官方源码位于 `vendor/dsh/`，其提交记录在 `vendor/dsh.lock.json`。下方命令使用当前环境已安装的 DSH CLI，运行前用 `dsh --version` 核对版本。[从固定源码启动](../../vendor/README.md#从固定源码启动)
+
 ```bash
 export DSH_HOME="$(mktemp -d)"
 dsh plugin --profile web add "link:$(pwd)/clients/dsh-plugin"

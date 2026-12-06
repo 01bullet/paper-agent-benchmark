@@ -9,6 +9,7 @@
 | `main` | 已验收、可发布的版本 | 通过 PR/MR 接收已验证的 `dev`、发布分支或紧急修复。 |
 | `dev` | 集成下一版本，承担 Git Flow 的 `develop` 职责 | 通过 PR/MR 接收开发分支，并同步发布与紧急修复。 |
 | `feature` | 个人常驻开发分支 | 以 `dev` 为集成基线，开发完成后向 `dev` 提 PR/MR。 |
+| `dsh-mirror` | DSH 官方历史的镜像分支 | 由官方仓库的 `master` 直接快进，保留官方提交 SHA。 |
 | `feature/<编号>-<短名>` | 团队按需求独立开发和评审 | 从 `dev` 创建，PR/MR 合入 `dev` 后按授权清理。 |
 | `hotfix/<编号>-<短名>` | 生产紧急修复 | 从 `main` 创建，修复经 PR/MR 合入 `main`，并同步到 `dev`。 |
 | `release/<版本>` | 预发布验证和稳定化 | 从 `dev` 创建，验收后通过 PR/MR 合入 `main`，并把发布修正同步到 `dev`。 |
@@ -16,6 +17,8 @@
 `main` 和 `dev` 是保护分支，禁止直接推送。创建、切换和清理分支前按 L1–L4 核对授权。分支短名用连字符分隔。任务有编号时保留编号，例如 `feature/REQ-2024001-user-login`、`hotfix/BUG-2024058-order-timeout`、`release/v2.3.0`。
 
 在同一个仓库的分支命名空间中，`feature` 与 `feature/...` 不能共存。保留个人 `feature` 时，团队如需按项建分支，应先商定其他前缀。采用 `feature/` 模型前，由用户决定个人分支的迁移方式。
+
+项目通过 `vendor/dsh.lock.json` 固定 `vendor/dsh/` 的官方快照。镜像同步和项目版本更新分别授权。DSH 源码补丁在用户确认后从锁定的官方提交创建独立补丁分支，镜像分支只接受官方提交。[DSH 镜像和版本更新](../../../../vendor/README.md)
 
 ## 二、Commit 提交
 
