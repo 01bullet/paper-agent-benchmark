@@ -155,3 +155,9 @@ GitHub 不能内嵌交互 HTML，所以上面是静态预览、点击进入 HTML
 - 仓库级开发约定与验证要求。[AGENTS.md](AGENTS.md)
 - Git 分支、提交、代码评审和交付约定。[软件工程规范](.agents/skills/software-standards/SKILL.md)
 - 从 OpenSpec 大需求拆分到 Spec Kit 实施、验收和归并的流程。[开发工作流](.agents/skills/software-standards/references/workflow.md)
+
+## 许可证
+
+Paper Agent 自有代码采用 **PolyForm Strict License 1.0.0**。该许可允许非商业使用。商业使用、修改和再分发（含转售）需另行取得权利人的授权。[完整许可正文](LICENSE)
+
+`vendor/dsh/` 中的 DSH 官方代码适用原有 MIT 许可。随附的第三方组件和外部资料分别适用各自的许可或授权条款。[DSH 许可证](vendor/dsh/LICENSE) · [DSH 第三方声明](vendor/dsh/THIRD_PARTY_NOTICES.md)
