@@ -1,3 +1,14 @@
+- id: skill-filesystem
+  config:
+    providerName: paper-agent-bundle
+    includeDefaultRoots: false
+    customSkillDirs:
+      - !!js >-
+        process.getBuiltinModule('node:path').resolve(
+          process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@paper-agent/dsh-paper-instructions'),
+          '../skills'
+        )
+    watch: false
 - insert:
     - id: paper-instructions
       name: '@paper-agent/dsh-paper-instructions'

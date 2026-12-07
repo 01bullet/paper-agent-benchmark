@@ -1,6 +1,6 @@
 # 项目骨架与 ARSI 接入
 
-ARSI 上游的 DSH WikiSkill、Harness² 和 GEPA 示例通过 `application.agentbundle` 管理候选。其中 WikiSkill 的原始示例使用 Terminal-Bench，示例 Bundle 的上游版本范围为 DSH `>=0.1.6-alpha.1 <0.2`。本项目将论文指令和引用核对 Skill 生成独立 Bundle，原型目标为 `0.2.2-rc.5`。[上游 WikiSkill 示例](https://github.com/ARSI-LAB/ARSI/tree/25905ecc6af69b17549a7cf0f6956fc380d621fd/examples/harness/dsh-wikiskill)
+ARSI 上游的 DSH WikiSkill、Harness² 和 GEPA 示例通过 `application.agentbundle` 管理候选。其中 WikiSkill 的原始示例使用 Terminal-Bench，示例 Bundle 的上游版本范围为 DSH `>=0.1.6-alpha.1 <0.2`。本项目将论文指令和论文研究 Skills 生成独立 Bundle，原型目标为 `0.2.2-rc.5`。[论文 Agent Skills](../../services/agents/paper-agent/README.md) · [上游 WikiSkill 示例](https://github.com/ARSI-LAB/ARSI/tree/25905ecc6af69b17549a7cf0f6956fc380d621fd/examples/harness/dsh-wikiskill)
 
 | 路径 | 当前入口 |
 | --- | --- |
@@ -62,4 +62,5 @@ node workers/rsi/validate.mjs
 
 - 两个 Java 工程通过 Maven `verify`。启动打包后的 JAR，各自的 `/actuator/health` 返回 `UP`。
 - Linux DSH `0.2.2-rc.5` 在隔离 profile 安装预览包，认证后的 Web 响应包含该插件的启动记录。侧栏点击、页面渲染和 Windows 联调待实机验证。
-- 用与 ARSI 依赖相同的 AgentBundle `0.0.2` 源码校验并试装论文 Bundle。DSH `0.2.2-rc.5` 的隔离试装通过。静态检查核对了 WikiSkill 的 Evaluator 绑定及三组用例互斥。完整 ARSI Runtime 的 Recipe 加载待完成上游依赖安装后复验。
+- 用与 ARSI 依赖相同的 AgentBundle `0.0.2` SDK 校验论文 Bundle，并在 Linux DSH `0.2.2-rc.5` 隔离 profile 安装。DSH 从安装后的 Bundle 发现并逐项读取了全部 81 个 Skill。共享指令随启动加载，Skill 正文在调用时加载。工作区出现同名 Skill 时仍使用 Bundle 版本。`node wiki/bootstrap.mjs` 验证了本机 OKF 固定修订，五篇归档论文的索引、速览和 PDF 文件均可定位。[论文 Skill 与执行依赖](../../services/agents/paper-agent/README.md#执行工具)
+- 静态检查核对了 WikiSkill 的 Evaluator 绑定及三组用例互斥。完整 ARSI Runtime 的 Recipe 加载和外部研究工具待联调。

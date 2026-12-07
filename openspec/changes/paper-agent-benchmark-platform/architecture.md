@@ -160,7 +160,8 @@ paper-agent-benchmark/
 │           │       ├── paper-reading/SKILL.md
 │           │       ├── citation-check/SKILL.md
 │           │       ├── literature-comparison/SKILL.md
-│           │       └── paper-drafting/SKILL.md
+│           │       ├── paper-drafting/SKILL.md
+│           │       └── …                     选题、方法、实验、评审及交付 Skill
 │           ├── pom.xml                         论文 Agent 聚合与依赖管理
 │           ├── mvnw
 │           ├── .mvn/wrapper/
@@ -229,6 +230,7 @@ paper-agent-benchmark/
 ## 论文 Agent 的 DSH 配置与指令
 
 - **`AGENTS.md`** 告诉论文 Agent 怎样查证引用、处理证据不足，以及如何组织阅读卡、对照表和草稿。DSH 的默认指令文件名用复数 `AGENTS.md`。仓库根目录同名文件用于团队开发，论文 Agent 发布包携带的是服务目录中的这一份。[DSH 指令加载](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/context/agent-instructions/README.md)
-- **`.dsh/skills/<name>/SKILL.md`** 存放论文专用流程，每项 Skill 包含名称、用途和执行说明。DSH 默认以最近的 `.git` 为项目根发现 `.dsh/skills/`，论文微服务只是 monorepo 的子目录。本机运行器和云端评测执行器在启动时用 SDK 显式传入已发布的 `.dsh/cordis.patch.yml`，文件系统 Skill provider 设为 `includeDefaultRoots: false`，只从 `customSkillDirs` 指向的已发布论文 Skill 根加载。[DSH Skill 发现规则](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/skill/skill-filesystem/README.md) · [SDK 加载配置补丁](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/python/sdk/README.md#customize-plugins)
+- **`.dsh/skills/<name>/SKILL.md`** 存放论文专用流程。DSH 默认以最近的 `.git` 为项目根，论文微服务的 Skill 随 Bundle 打包。Bundle 的 Cordis 补丁在论文 profile 内将原生文件系统加载器配置为 `includeDefaultRoots: false`，用 `customSkillDirs` 指向安装后的论文 Skill 目录。DSH 注册名称和描述，调用时加载正文。正式本机和云端运行器按同一规则加载各自选择的发布快照。[DSH Skill 发现规则](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/skill/skill-filesystem/README.md) · [Bundle 加载配置](../../../services/agents/paper-agent/bundle/plugins/paper-instructions/cordis.patch.yml)
+- **研究流程。** 使用绑定的 OKF 修订和授权工作空间文件，从阅读、选题和方法设计接到实验、结果分析、写作和自动评审。远程实验、书目交叉核验、LaTeX 编译与 Overleaf 同步使用各自配置的工具。[Skill 清单及接入状态](../../../services/agents/paper-agent/README.md)
 - **发布资源与运行数据。** 运行器把发布包中的服务级 `AGENTS.md` 以只读方式提供给运行器隔离的 `$DSH_HOME/AGENTS.md`。指令加载器使用独立的 `DSH_AGENTS_HOME`，并将 `instructionFileCandidates` 和 `localInstructionFileCandidates` 设为空列表，避免任务工作目录提供额外指令。本机任务与云端评测从各自选定的发布快照读取同一布局的指令、Skill 和配置。本机运行数据按设备和应用账户隔离，云端评测运行数据按评测隔离。恢复本机会话时使用原 DSH home、工作路径和会话 ID。
 - **RSI 候选。** `bundle/` 的发布映射把论文行为 Prompt 和 Skill 纳入 AgentBundle。RSI 按 Target 修改离线候选快照中的获准文件。云端评测与客户端发布使用相同的 Prompt 和 Skill 资源，并核对实际载入版本。工具和运行权限由发布配置固定。[首期优化范围](design.md#首期优化范围)
